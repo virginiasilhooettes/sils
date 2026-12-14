@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sils</title>
+<meta name="claude:search" content="A phone app for an a cappella group: schedule, availability replies with reasons, a daily rehearsal plan, attire guide, solo audition sign-ups and anonymous feedback. Trium members sign in with a PIN to add events, post the plan, mark absences excused, take attendance and track fines. Black and silver, mobile-first with a bottom tab bar.">
+<meta name="description" content="Internal app for the group: schedule, availability, rehearsal plans, attire, solos, feedback and Trium tools.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e0e10">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sils">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#e9ebee; --card:#fff; --ink:#0e0e10; --muted:#5b5f66; --line:#d5d8dd;
+  --silver:#c0c4cc; --silver-soft:#e2e4e8; --black:#0e0e10;
+  --btn:#0e0e10; --btn-ink:#f1f2f4;
+  --ok:#2b7a4b; --ok-soft:#dcefe3; --warn:#9a6410; --warn-soft:#f6ead2; --bad:#b0322b; --bad-soft:#f6dcda;
+  --metal:linear-gradient(135deg,#f7f8fa 0%,#c3c7ce 45%,#eef0f3 60%,#9da2aa 100%);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --r:16px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{ color-scheme:dark; --bg:#0b0b0c; --card:#18191b; --ink:#eceef1; --muted:#9a9fa7; --line:#2d2f33;
+    --silver-soft:#26282c; --btn:#d3d6db; --btn-ink:#0e0e10;
+    --ok:#6cc391; --ok-soft:#173523; --warn:#e2b25c; --warn-soft:#3a2d14; --bad:#ec7c73; --bad-soft:#3d1a18; }
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);-webkit-text-size-adjust:100%;overflow-x:clip}
+body{padding-bottom:calc(78px + var(--safe-b))}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--silver);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:#0e0e10;color:#e9ebee;padding:calc(10px + var(--safe-t)) 18px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #2a2c30}
+.top h1{font:700 23px/1 var(--serif);margin:0;flex:1;background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.3px}
+.pill{font-size:12px;padding:4px 9px;border-radius:99px;background:#26282c;color:#c0c4cc;white-space:nowrap}
+.pill.demo{background:var(--metal);color:#0e0e10;font-weight:600}
+.iconbtn{background:none;border:0;color:inherit;padding:8px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
+.spin svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+main{max-width:720px;margin:0 auto;padding:16px 16px 24px}
+h2{font:700 27px/1.12 var(--serif);margin:6px 0 4px}
+h3{font:650 14px/1.2 var(--sans);color:var(--muted);margin:26px 2px 10px}
+.sub{color:var(--muted);margin:0 0 14px}
+.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.hero{background:#0e0e10;color:#eceef1;border:1px solid #2a2c30;position:relative;overflow:hidden;display:block;text-decoration:none}
+.hero:after{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;background:var(--metal)}
+.hero > *{position:relative;z-index:1}
+.hero .k{font-size:13px;color:#a7acb4}
+.hero .t{font:700 25px/1.12 var(--serif);margin:6px 0;max-width:80%}
+.hero .m{color:#cfd2d7}
+.row{display:flex;gap:12px;align-items:center}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.grow{flex:1}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.item{display:flex;gap:14px;align-items:center;padding:13px 14px;border-top:1px solid var(--line);text-decoration:none;color:inherit;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
+.item:first-child{border-top:0}
+.static{cursor:default}
+.date{width:46px;flex:none;text-align:center;border-radius:12px;padding:6px 0;background:var(--silver-soft);color:var(--ink)}
+.date b{display:block;font:700 20px/1 var(--serif)}
+.date small{font-size:11px;font-weight:650;color:var(--muted)}
+.date.gig{background:#0e0e10;color:#eceef1;border:1px solid #3a3c40}.date.gig small{color:#c0c4cc}
+.date.travel,.date.social,.date.other{background:transparent;border:1.5px solid var(--silver)}
+.title{font-weight:650}
+.muted{color:var(--muted);font-size:14px}
+.chev{color:var(--muted);flex:none}
+.tag{display:inline-block;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;background:var(--silver-soft);color:var(--ink);white-space:nowrap}
+.tag.gig{background:#0e0e10;color:#eceef1}
+.tag.new{background:var(--metal);color:#0e0e10}
+.tag.yes,.tag.excused,.tag.present{background:var(--ok-soft);color:var(--ok)}
+.tag.maybe,.tag.late,.tag.pending{background:var(--warn-soft);color:var(--warn)}
+.tag.no,.tag.unexcused,.tag.absent{background:var(--bad-soft);color:var(--bad)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px;white-space:nowrap;cursor:pointer;flex:none}
+.chip.on{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none;background:var(--card)}
+.seg button{border:0;background:transparent;padding:9px 12px;font-size:14px;font-weight:650;cursor:pointer;border-left:1px solid var(--line);min-width:54px;min-height:40px}
+.seg button:first-child{border-left:0}
+.seg button.on.yes,.seg button.on.present{background:var(--ok);color:#fff}
+.seg button.on.maybe,.seg button.on.late{background:var(--warn);color:#fff}
+.seg button.on.no,.seg button.on.absent{background:var(--bad);color:#fff}
+@media (prefers-color-scheme: dark){.seg button.on{color:#0e0e10!important}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;min-height:44px;font-weight:650;background:var(--btn);color:var(--btn-ink);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+.btn.block{width:100%}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:14px}
+.btn:disabled{opacity:.5}
+label.f{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:16px;min-height:44px}
+textarea{min-height:110px;resize:vertical}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left}
+.ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--metal);color:#0e0e10;flex:none}
+.tile b{font-weight:650}
+.kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 12px;margin:0}
+.kv dt{color:var(--muted);font-size:14px}.kv dd{margin:0}
+.clock{width:64px;flex:none;font:650 14px/1.2 var(--sans);color:var(--muted)}
+.big{font:700 34px/1 var(--serif)}
+.notice{background:var(--silver-soft);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;font-size:14px}
+.notice.warn{background:var(--warn-soft);color:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:26px 12px}
+.toggle{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;min-height:36px}
+.toggle input{width:20px;height:20px;accent-color:var(--ink)}
+.linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;padding:4px 0;font-size:14px;cursor:pointer;font-weight:600}
+.reason{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.ask{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.ask.isnew{border:1.5px solid var(--silver);box-shadow:0 0 0 3px var(--silver-soft)}
+.song{border-left:4px solid var(--ok)}.song.bad{border-left-color:var(--bad)}.song.thin{border-left-color:var(--warn)}
+.roles{margin-top:10px;font-size:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.x{color:var(--bad);font-weight:600}
+.mchip{border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:14px;background:var(--card);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.mchip.off{opacity:.45;text-decoration:line-through}.mchip.override{outline:2px dashed var(--muted);outline-offset:1px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);display:inline-block}
+.dot.yes{background:var(--ok)}.dot.maybe{background:var(--warn)}.dot.no{background:var(--bad)}
+.att{padding:12px 14px;border-top:1px solid var(--line)}.att:first-child{border-top:0}
+.money{font-variant-numeric:tabular-nums;font-weight:650}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px;align-items:start;padding:12px;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}
+.prow .tools{display:flex;gap:4px;grid-column:1/-1}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#0e0e10;border-top:1px solid #2a2c30;display:flex;justify-content:space-around;padding:6px 2px calc(6px + var(--safe-b))}
+nav.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:#8b9098;text-decoration:none;font-size:11px;font-weight:600;padding:4px 0;position:relative}
+nav.tabs a.on{color:#f1f2f4}
+nav.tabs a.on svg{filter:drop-shadow(0 0 6px rgba(200,205,212,.5))}
+nav.tabs .badge{position:absolute;top:0;left:calc(50% + 6px);background:var(--metal);color:#0e0e10;border-radius:99px;font-size:10px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(88px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#0e0e10;color:#eceef1;border:1px solid #3a3c40;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.faces{display:flex;justify-content:space-between;gap:6px;margin-top:12px}
+.face{flex:1;max-width:60px;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.face.on{background:var(--metal);color:#0e0e10;border-color:#0e0e10;transform:scale(1.08)}
+.face svg{width:70%;height:70%}
+.lyrics{white-space:pre-wrap;font:15px/1.6 var(--sans);margin:10px 0 0}
+.look{background:var(--silver-soft);border-radius:12px;padding:12px;margin-top:12px}
+.task{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-top:1px solid var(--line)}.task:first-child{border-top:0}
+.task input{width:22px;height:22px;margin-top:2px;accent-color:var(--ink);flex:none}
+.task.done .title{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;border-radius:6px;background:var(--metal);border:1px solid var(--line)}
+.rec{width:64px;height:64px;border-radius:50%;border:0;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center;cursor:pointer}
+.rec.on{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.7}}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--muted);text-decoration:none;font-size:15px;margin-bottom:4px;min-height:36px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="gname">Sils</h1>
+  <span id="sync" class="pill"></span>
+  <button class="iconbtn" id="refresh" aria-label="Refresh">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+  </button>
+</header>
+<main id="view" aria-live="polite"><p class="empty">Loading…</p></main>
+<nav class="tabs" id="tabs"></nav>
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ===================== SETTINGS =====================
+   Paste your Google Apps Script web app URL here (it ends in /exec).
+   Leave it empty to run on the built-in sample data (demo mode). */
+const API_URL = "";
+/* ==================================================== */
+
+const SEED = {"settings": [{"setting": "Group name", "value": "The Virginia Sil'hooettes"}, {"setting": "Short name", "value": "Sils"}, {"setting": "Music director", "value": "Marlee"}, {"setting": "Business manager", "value": "Meera"}, {"setting": "Files folder link", "value": ""}, {"setting": "Feedback intro", "value": "Say what's working and what isn't. Your name is never attached, and only the date is saved."}, {"setting": "Semester start", "value": "2027-01-15"}, {"setting": "Free tardies", "value": "1"}, {"setting": "Fine: rehearsal tardy", "value": "3"}, {"setting": "Fine: gig tardy", "value": "5"}, {"setting": "Fine: no-show multiplier", "value": "2"}, {"setting": "Fine: wrong attire", "value": "5"}], "members": [{"name": "Rachel", "year": "4th year", "role": "", "lowestnote": "C3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Catherine", "year": "4th year", "role": "", "lowestnote": "C#3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Alana", "year": "4th year", "role": "", "lowestnote": "D#3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Ava", "year": "4th year", "role": "", "lowestnote": "F3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Maggie", "year": "4th year", "role": "", "lowestnote": "D#3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Kate", "year": "3rd year", "role": "President", "lowestnote": "F3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Natalie", "year": "3rd year", "role": "", "lowestnote": "C#3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Adriana", "year": "3rd year", "role": "", "lowestnote": "F3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Meera", "year": "2nd year", "role": "Business manager", "lowestnote": "D#3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Marlee", "year": "2nd year", "role": "Music director", "lowestnote": "E3", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Tina", "year": "New member", "role": "", "lowestnote": "", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Seese", "year": "New member", "role": "", "lowestnote": "", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Aviva", "year": "New member", "role": "", "lowestnote": "", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Gray", "year": "New member", "role": "", "lowestnote": "", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Bea", "year": "New member", "role": "", "lowestnote": "", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Ella", "year": "New member", "role": "", "lowestnote": "", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}, {"name": "Caroline", "year": "New member", "role": "", "lowestnote": "", "phone": "", "email": "", "uvaaddress": "", "allergies": "", "birthday": ""}], "songs": [{"song": "Harvest Moon", "artist": "Melt", "act": "Act 1", "solo": "Rachel", "perc": "Adriana", "voice1": "Kate, Marlee", "voice2": "Ava, Meera", "voice3": "Maggie, Alana, Molly", "voice4": "Natalie, Elliott", "bass": "Catherine, Caitlin", "notes": ""}, {"song": "Sweet Dreams", "artist": "Beyoncé", "act": "Act 1", "solo": "Alana | Ava", "perc": "Adriana", "voice1": "Kate, Meera", "voice2": "Caitlin, Marlee", "voice3": "Molly, Maggie", "voice4": "Catherine, Natalie", "bass": "Elliott, Rachel", "notes": ""}, {"song": "Nobody's Soldier", "artist": "Hozier", "act": "Act 2", "solo": "Elliott", "perc": "Catherine", "voice1": "Marlee, Molly", "voice2": "Kate, Ava", "voice3": "Meera, Adriana", "voice4": "Alana, Maggie", "bass": "Natalie, Rachel, Caitlin", "notes": "Caitlin on low bass"}, {"song": "Feather", "artist": "Sabrina Carpenter", "act": "Act 1", "solo": "Maggie", "perc": "Alana", "voice1": "Caitlin, Meera", "voice2": "Molly | Catherine", "voice3": "Kate, Ava, Marlee", "voice4": "Elliott, Adriana", "bass": "Rachel, Natalie", "notes": ""}, {"song": "Mirrors", "artist": "Justin Timberlake", "act": "Act 2", "solo": "Adriana", "perc": "Alana", "voice1": "Caitlin | Molly", "voice2": "Ava, Kate", "voice3": "Elliott, Maggie, Meera", "voice4": "Catherine, Marlee", "bass": "Rachel, Natalie", "notes": ""}, {"song": "Oh My God", "artist": "Adele", "act": "Act 2", "solo": "Catherine", "perc": "Caitlin", "voice1": "Molly | Adriana", "voice2": "Kate | Natalie", "voice3": "Alana, Ava, Marlee", "voice4": "Rachel, Meera", "bass": "Maggie | Elliott", "notes": ""}, {"song": "Man! I Feel Like a Woman", "artist": "Shania Twain", "act": "Act 1", "solo": "Natalie", "perc": "Alana", "voice1": "Marlee, Caitlin", "voice2": "Ava, Molly", "voice3": "Maggie, Kate, Adriana", "voice4": "Meera, Rachel", "bass": "Catherine, Elliott", "notes": ""}, {"song": "Ain't It Fun", "artist": "Paramore", "act": "Act 2", "solo": "Molly", "perc": "Catherine", "voice1": "Ava, Marlee", "voice2": "Adriana, Kate", "voice3": "Maggie, Meera", "voice4": "Elliott, Alana, Natalie", "bass": "Caitlin, Rachel", "notes": ""}, {"song": "Why Is She Still Here?", "artist": "Reneé Rapp", "act": "Act 1", "solo": "Marlee", "perc": "Alana", "voice1": "Catherine, Ava", "voice2": "Meera, Maggie", "voice3": "Kate, Caitlin, Natalie", "voice4": "Rachel, Adriana", "bass": "Elliott, Molly", "notes": ""}, {"song": "Gravity", "artist": "Sara Bareilles", "act": "Act 2", "solo": "Caitlin", "perc": "Elliott", "voice1": "Molly, Catherine", "voice2": "Marlee, Ava", "voice3": "Kate, Meera, Alana", "voice4": "Maggie, Adriana, Natalie", "bass": "Rachel, Elliott", "notes": ""}, {"song": "One Direction Medley", "artist": "One Direction", "act": "Act 2", "solo": "", "perc": "Alana", "voice1": "Kate, Ava", "voice2": "Caitlin, Marlee", "voice3": "Meera, Adriana, Elliott", "voice4": "Natalie, Molly, Maggie", "bass": "Catherine, Rachel", "notes": "Solos rotate"}], "events": [{"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-01-20", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e01"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-01-24", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e02"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-01-27", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e03"}, {"title": "Cherry Tree and Spring Retreat", "type": "Travel", "date": "2027-02-05", "enddate": "2027-02-07", "start": "All day", "end": "", "location": "", "attire": "Casual", "songs": "", "notes": "", "created": "", "id": "e04"}, {"title": "Sunday Rehearsal – First Reh with Homers", "type": "Rehearsal", "date": "2027-02-07", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e05"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-02-10", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e06"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-02-14", "enddate": "", "start": "10:00 AM", "end": "1:00 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e07"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-02-17", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e08"}, {"title": "Women's Basketball National Anthem", "type": "Gig", "date": "2027-02-18", "enddate": "", "start": "6:00 PM", "end": "", "location": "JPJ", "attire": "", "songs": "National Anthem", "notes": "", "created": "", "id": "e09"}, {"title": "Women Against Violence Concert", "type": "Gig", "date": "2027-02-20", "enddate": "", "start": "TBD", "end": "", "location": "University Chapel", "attire": "Conservative", "songs": "1–2 songs", "notes": "", "created": "", "id": "e10"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-02-21", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e11"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-02-24", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e12"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-02-28", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e13"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-03-03", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e14"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-03-14", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e15"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-03-17", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e16"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-03-21", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e17"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-03-24", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e18"}, {"title": "Kesem Camp Charity Gig", "type": "Gig", "date": "2027-03-27", "enddate": "", "start": "TBD", "end": "", "location": "Dome Room", "attire": "", "songs": "", "notes": "", "created": "", "id": "e19"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-03-28", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e20"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-03-31", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e21"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-04-04", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e22"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-04-07", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e23"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-04-11", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e24"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-04-14", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e25"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-04-18", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e26"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-04-21", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e27"}, {"title": "Sunday Rehearsal", "type": "Rehearsal", "date": "2027-04-25", "enddate": "", "start": "5:45 PM", "end": "8:45 PM", "location": "Old Cab B113", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e28"}, {"title": "Wednesday Rehearsal", "type": "Rehearsal", "date": "2027-04-28", "enddate": "", "start": "7:00 PM", "end": "10:00 PM", "location": "", "attire": "", "songs": "", "notes": "Bring a charged laptop; come with dinner already eaten.", "created": "", "id": "e29"}, {"title": "Beach Week", "type": "Social", "date": "2027-05-17", "enddate": "2027-05-21", "start": "All day", "end": "", "location": "TBD", "attire": "Casual", "songs": "", "notes": "Have a good summer!!", "created": "", "id": "e30"}], "attire": [{"look": "Conservative", "when": "Formal concerts, chapel and charity events", "wear": "All black: dress, skirt or pants with a black top; black closed-toe shoes; simple jewelry", "avoid": "Logos, bright colors, sneakers", "notes": "Starter text: edit in the Attire tab"}, {"look": "Casual", "when": "Retreats, socials, travel", "wear": "Whatever's comfortable", "avoid": "", "notes": "Starter text: edit in the Attire tab"}], "agenda": [{"date": "2027-01-20", "order": "1", "minutes": "15", "item": "Warm-ups", "who": "Marlee", "notes": "Sample agenda: replace in the Agenda tab"}, {"date": "2027-01-20", "order": "2", "minutes": "10", "item": "Welcome back + spring calendar", "who": "Meera", "notes": ""}, {"date": "2027-01-20", "order": "3", "minutes": "45", "item": "Harvest Moon: notes and blend", "who": "", "notes": ""}, {"date": "2027-01-20", "order": "4", "minutes": "10", "item": "Break", "who": "", "notes": ""}, {"date": "2027-01-20", "order": "5", "minutes": "45", "item": "Sweet Dreams: run with solos", "who": "", "notes": ""}, {"date": "2027-01-20", "order": "6", "minutes": "50", "item": "Mirrors: split Voice 1 work", "who": "", "notes": ""}, {"date": "2027-01-20", "order": "7", "minutes": "5", "item": "Wrap-up", "who": "", "notes": ""}], "solos": [{"song": "Example song", "artist": "Example artist", "auditiondate": "2027-01-31", "time": "5:00 PM", "location": "Old Cab B113", "signupby": "2027-01-27", "prepare": "Verse + chorus, about 60 seconds. We'll give your starting pitch.", "status": "Example", "notes": "Replace or delete this example (from the app: Trium > Solo auditions).", "youtube": "", "lookingfor": "Sample: a warm, conversational verse that builds into a belted chorus. Show me your phrasing on the second verse.", "lyrics": "(Paste the audition section's lyrics here)", "id": "s01"}], "tasks": [{"for": "All exec", "title": "Send spring concert ideas to the Trium", "details": "Sample reminder: replace or delete from Trium > Exec tasks.", "due": "2027-01-25", "status": "Open", "createdby": "Kate", "created": "", "doneby": "", "id": "t01"}], "availability": [], "solosignups": [], "admins": [{"name": "Kate"}, {"name": "Marlee"}, {"name": "Meera"}]};
+const DEMO_PIN = '1234', DEMO_CODE = 'sils';
+
+// ---------- helpers
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+const lc = s => String(s || '').trim().toLowerCase();
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const sameDay = (a, b) => !!a && !!b && a.getTime() === b.getTime();
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const md = d => MON[d.getMonth()] + ' ' + d.getDate();
+const money = n => '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
+
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+
+function parseDate(s){
+  if (!s) return null; s = String(s).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return new Date(+m[1], m[2]-1, +m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (m){ let y = +m[3]; if (y < 100) y += 2000; return new Date(y, m[1]-1, +m[2]); }
+  const d = new Date(s); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function parseStamp(s){ const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/); return m ? new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]) : null; }
+function stampNow(){ const d = new Date(); return ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function parseTime(s){
+  if (!s) return null; s = String(s).trim().toLowerCase().replace(/\./g, '');
+  const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?$/); if (!m) return null;
+  let h = +m[1]; const mi = +(m[2] || 0), ap = m[3];
+  if (ap){ if (ap[0] === 'p' && h < 12) h += 12; if (ap[0] === 'a' && h === 12) h = 0; }
+  return h > 23 || mi > 59 ? null : h * 60 + mi;
+}
+const hhmm = t => { const m = parseTime(t); return m == null ? '' : pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+function fmtClock(min, ap = true){ let h = Math.floor(min / 60) % 24; const m = min % 60, A = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + pad(m) + (ap ? ' ' + A : ''); }
+function timeText(e){
+  const s = parseTime(e.start), en = parseTime(e.endTime);
+  if (s == null) return e.start ? String(e.start) : (e.multi ? 'All day' : 'Time TBD');
+  if (en == null) return fmtClock(s);
+  return fmtClock(s, (s >= 720) !== (en >= 720)) + ' – ' + fmtClock(en);
+}
+function dateText(e, long){ const f = x => (long ? DOW[x.getDay()] + ', ' : '') + md(x); return e.multi ? f(e.date) + ' – ' + f(e.end) : f(e.date); }
+function relDay(d){
+  const diff = Math.round((d - today()) / 864e5);
+  if (diff === 0) return 'Today'; if (diff === 1) return 'Tomorrow';
+  if (diff > 1 && diff < 7) return 'This ' + DAYS[d.getDay()];
+  if (diff > 1) return 'In ' + diff + ' days';
+  return '';
+}
+const typeClass = t => ({Rehearsal:'reh', Gig:'gig', Travel:'travel', Social:'social'}[t] || 'other');
+function normType(t){ const x = lc(t); if (x.startsWith('reh')) return 'Rehearsal'; if (x.startsWith('gig') || x.startsWith('perf') || x.startsWith('concert')) return 'Gig'; if (x.startsWith('trav') || x.startsWith('retreat')) return 'Travel'; if (x.startsWith('soc')) return 'Social'; return t ? String(t).trim() : 'Other'; }
+const safeUrl = u => /^https:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+const eventStart = e => { const t = parseTime(e.start); const d = new Date(e.date); if (t != null) d.setMinutes(t); return d; };
+
+// ---------- state
+const S = {
+  raw:null, d:null, araw:null, A:null, source:'', updated:null,
+  me: LS.get('me', ''), admin: LS.get('admin', null), myNotes: LS.get('myNotes', {}),
+  filter:'All', planner:{ eventId:'', maybe:false, over:{} }, reason:null, sent:false,
+  plan:null, att:{}, confirmDel:'', code: LS.get('code', ''), codeErr:'', mood:0, checkMsg:'', execFilter:'Mine', proofKind:'Voice memo', rec:null, recBlob:null, fbFilter:'All', proofWho:''
+};
+const isAdmin = () => !!(S.admin && S.A);
+
+// ---------- data processing
+function parseGroups(cell){
+  return String(cell || '').split('|')
+    .map(g => g.split(/,|\band\b|&|\//i).map(n => n.replace(/\(.*?\)/g, '').replace(/[\^*]/g, '').trim()).filter(Boolean))
+    .filter(g => g.length);
+}
+function buildRoles(r){
+  const roles = [], solo = parseGroups(r.solo);
+  solo.forEach((g, i) => roles.push({ label: solo.length > 1 ? 'Solo ' + (i + 1) : 'Solo', cands: g, kind:'solo' }));
+  const add = (label, cell, kind) => { const gs = parseGroups(cell); gs.forEach((g, i) => roles.push({ label: gs.length > 1 ? label + ' ' + (['upper','lower'][i] || 'part ' + (i + 1)) : label, cands: g, kind })); };
+  add('Perc', r.perc, 'perc');
+  ['1','2','3','4'].forEach(n => add('Voice ' + n, r['voice' + n], 'part'));
+  add('Bass', r.bass, 'part');
+  return roles;
+}
+function processData(raw){
+  const st = {};
+  (raw.settings || []).forEach(r => { if (r.setting) st[lc(r.setting)] = String(r.value ?? '').trim(); });
+  const members = (raw.members || []).filter(r => String(r.name || '').trim()).map(r => ({ name:String(r.name).trim(), year:r.year || '', role:r.role || '', low:r.lowestnote || '', phone:r.phone || '', email:r.email || '', address:r.uvaaddress || '', allergies:r.allergies || '', birthday:r.birthday || '' }));
+  const events = (raw.events || []).map(r => {
+    const d = parseDate(r.date); if (!d || !String(r.id || '').trim()) return null;
+    const end = parseDate(r.enddate) || d;
+    return { id:String(r.id).trim(), title:String(r.title || 'Untitled'), type:normType(r.type), date:d, end, multi:end > d,
+      start:r.start || '', endTime:r.end || '', location:r.location || '', attire:r.attire || '', songs:r.songs || '', notes:r.notes || '',
+      created: parseStamp(r.created) || parseDate(r.created), rawEnd:r.enddate || '' };
+  }).filter(Boolean).sort((a, b) => a.date - b.date || (parseTime(a.start) ?? 0) - (parseTime(b.start) ?? 0));
+  const songs = (raw.songs || []).filter(r => String(r.song || '').trim()).map(r => ({ name:String(r.song).trim(), artist:r.artist || '', act:r.act || '', notes:r.notes || '', roles:buildRoles(r) }));
+  const avail = {};
+  (raw.availability || []).forEach(r => { const id = String(r.eventid || '').trim(); if (!id || !r.member) return; (avail[id] ??= {})[String(r.member).trim()] = { status:r.status || '', excused:r.excused || '' }; });
+  const agenda = (raw.agenda || []).map(r => ({ date:parseDate(r.date), order:+r.order || 0, minutes:+r.minutes || 0, item:r.item || '', who:r.who || '', notes:r.notes || '' })).filter(a => a.date && a.item);
+  const solos = (raw.solos || []).filter(r => r.song).map(r => ({ song:r.song, artist:r.artist || '', date:parseDate(r.auditiondate), time:r.time || '', location:r.location || '', by:parseDate(r.signupby), prepare:r.prepare || '', status:String(r.status || 'Open').trim(), notes:r.notes || '', youtube:r.youtube || '', looking:r.lookingfor || '', lyrics:r.lyrics || '', id:String(r.id || r.song) }));
+  const tasks = (raw.tasks || []).filter(r => r.title && r.id).map(r => ({ id:String(r.id), for:String(r.for || 'All exec').trim(), title:r.title, details:r.details || '', due:parseDate(r.due), done: lc(r.status) === 'done', by:r.createdby || '', doneBy:r.doneby || '' }));
+  const attire = (raw.attire || []).filter(r => r.look).map(r => ({ look:String(r.look).trim(), when:r.when || '', wear:r.wear || '', avoid:r.avoid || '', notes:r.notes || '' }));
+  return { st, members, events, songs, avail, agenda, solos, attire, tasks,
+    signups:(raw.solosignups || []).map(r => ({ name:r.name, song:r.song })),
+    admins:(raw.admins || []).map(a => a.name).filter(Boolean),
+    group: st['group name'] || 'Our group', short: st['short name'] || st['group name'] || 'Our group',
+    md: st['music director'] || '', bm: st['business manager'] || '' };
+}
+function processAdmin(araw){
+  const notes = {}, att = {};
+  (araw.availability || []).forEach(r => { (notes[r.eventid] ??= {})[r.member] = { status:r.status, note:r.note || '', updated:r.updated || '', excused:r.excused || '', was:r.was || '', event:r.event || '' }; });
+  (araw.attendance || []).forEach(r => { (att[r.eventid] ??= {})[r.member] = { status:r.status, excused:r.excused === 'Yes', attire:r.attireissue === 'Yes', note:r.note || '', date:parseDate(r.date), type:normType(r.type), event:r.event || '' }; });
+  const payments = (araw.payments || []).map(p => ({ member:p.member, amount:+p.amount || 0, date:p.date || '', note:p.note || '', by:p.recordedby || '' }));
+  const feedback = (araw.feedback || []).map(f => ({ date:parseDate(f.date), topic:f.topic || '', to:f.for || '', msg:f.message || '' })).reverse();
+  const checkins = (araw.checkins || []).map(c => ({ date:parseDate(c.date), name:c.member || '', mood:+c.mood || 0, note:c.note || '' })).filter(c => c.mood).reverse().sort((a, b) => (b.date || 0) - (a.date || 0));
+  const practice = (araw.practice || []).map(r => ({ at:parseStamp(r.submitted), member:r.member, kind:r.type || '', song:r.song || '', note:r.note || '', url:safeUrl(r.file) || r.file || '' })).sort((a, b) => (b.at || 0) - (a.at || 0));
+  return { notes, att, payments, feedback, checkins, practice, code: araw.code || '' };
+}
+
+// ---------- loading
+function demoBase(){
+  const raw = JSON.parse(JSON.stringify(SEED)), araw = { availability:[], attendance:[], payments:[] };
+  // Made-up replies for the gigs so the planner and excuse review have something to show (demo only).
+  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const why = ['Exam the next morning', 'Family event out of town', 'Work shift until 7', 'Lab report due'];
+  (raw.events || []).filter(e => /gig/i.test(e.type)).forEach(e => (raw.members || []).forEach(m => {
+    const r = rnd(); if (r < .12) return;
+    const status = r < .72 ? 'Yes' : r < .84 ? 'Maybe' : 'No';
+    raw.availability.push({ member:m.name, eventid:e.id, status, excused:'' });
+    araw.availability.push({ member:m.name, eventid:e.id, event:e.title, status, note: status === 'Yes' ? '' : why[Math.floor(rnd() * why.length)], updated:'2026-12-10 20:15', excused:'', was:'' });
+  }));
+  const d = n => ymd(new Date(Date.now() - n * 864e5));
+  araw.checkins = [[6,'Ava',4,''],[5,'',2,'Feeling stretched thin with midterms'],[3,'Bea',5,'Loved Sunday rehearsal!'],[2,'',3,''],[1,'Marlee',4,''],[0,'Gray',2,'Nervous about the gig']].map(([n, m, mood, note]) => ({ date:d(n), member:m, mood:String(mood), note }));
+  araw.feedback = [[4,'Rehearsals','The whole Trium','Could we start warm-ups right at 7? We lose 10 minutes most weeks.'],[1,'Music & arrangements','Music director (Marlee)','Loving the new Gravity arrangement. Maybe more sectionals for the split parts?']].map(([n, topic, to, message]) => ({ date:d(n), topic, for:to, message }));
+  araw.practice = [[1,'Ella','Voice memo','Harvest Moon','Voice 1 run-through'],[2,'Tina','Selfie','','Practicing in the music library']].map(([n, member, type, song, note]) => ({ submitted:d(n) + ' 21:10', member, type, song, note, file:'' }));
+  araw.code = DEMO_CODE;
+  return { raw, araw };
+}
+async function load(force){
+  const btn = $('#refresh');
+  if (!S.code){ S.d = S.d || { short:'Sils' }; return render(); }
+  if (!API_URL){
+    if (lc(S.code) !== DEMO_CODE){ S.code = ''; S.codeErr = "That code didn't work."; LS.del('code'); S.d = { short:'Sils' }; return render(); }
+    const { raw, araw } = demoBase();
+    LS.get('demoWrites', []).forEach(w => applyLocal(raw, araw, w.action, w.p));
+    S.raw = raw; S.d = processData(raw); S.source = 'demo';
+    S.araw = araw; S.A = S.admin ? processAdmin(araw) : null;
+    if (S.me && !S.d.members.some(m => m.name === S.me)) S.me = '';
+    return render();
+  }
+  if (!S.raw){ const c = LS.get('cache', null); if (c){ S.raw = c.raw; S.d = processData(c.raw); S.source = 'cache'; S.updated = c.at; render(); } }
+  btn.classList.add('spin');
+  try {
+    const res = await fetch(API_URL + (API_URL.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(S.code) + '&t=' + Date.now());
+    const raw = await res.json();
+    if (!raw.ok && raw.error === 'code'){ S.code = ''; S.codeErr = "That code didn't work. Ask the Trium for the current one."; LS.del('code'); LS.del('cache'); S.raw = null; S.d = { short:'Sils' }; btn.classList.remove('spin'); return render(); }
+    if (!raw.ok) throw new Error(raw.error || 'Bad response');
+    LS.set('cache', { raw, at:raw.updated });
+    S.raw = raw; S.d = processData(raw); S.source = 'live'; S.updated = raw.updated;
+    if (S.me && !S.d.members.some(m => m.name === S.me)) S.me = '';
+    if (S.admin) await loadAdmin();
+    if (force) toast('Up to date');
+  } catch (e){
+    if (!S.raw){ $('#view').innerHTML = `<div class="card empty">Couldn't reach the group's sheet. Check your connection and tap refresh.</div>`; return; }
+    S.source = 'cache'; toast('Offline: showing the last copy');
+  } finally { btn.classList.remove('spin'); }
+  render();
+}
+async function loadAdmin(){
+  if (!API_URL){ S.A = S.admin ? processAdmin(S.araw) : null; return; }
+  try {
+    const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ action:'adminData', auth:S.admin }) });
+    const j = await res.json();
+    if (!j.ok){ if (/PIN/.test(j.error || '')){ S.admin = null; LS.del('admin'); toast('Trium sign-in expired'); } return; }
+    S.araw = j; S.A = processAdmin(j);
+  } catch {}
+}
+
+// Apply a write to local copies (demo mode, and instant feedback when live).
+function applyLocal(raw, araw, action, p){
+  const upAvail = (list, row) => { const i = list.findIndex(r => r.member === row.member && String(r.eventid) === row.eventid); if (i >= 0) list[i] = { ...list[i], ...row }; else list.push(row); };
+  if (action === 'availability'){
+    const prev = (araw?.availability || []).find(r => r.member === p.member && r.eventid === p.eventId) || {};
+    const was = p.status === 'Yes' ? '' : (prev.status === 'Yes' ? 'Yes' : prev.was || '');
+    upAvail(raw.availability ||= [], { member:p.member, eventid:p.eventId, status:p.status, excused:'' });
+    if (araw) upAvail(araw.availability ||= [], { member:p.member, eventid:p.eventId, status:p.status, note:p.note || '', updated:stampNow(), excused:'', was });
+  } else if (action === 'soloSignup'){
+    (raw.solosignups ||= []).push({ name:p.name, song:p.song });
+  } else if (action === 'saveEvent'){
+    const e = p.event, list = raw.events ||= [];
+    const i = e.id ? list.findIndex(x => x.id === e.id) : -1;
+    if (i >= 0) list[i] = { ...list[i], ...e }; else list.push({ ...e, id: p._newId, created: stampNow() });
+  } else if (action === 'deleteEvent'){
+    raw.events = (raw.events || []).filter(x => x.id !== p.id);
+  } else if (action === 'saveAgenda'){
+    raw.agenda = (raw.agenda || []).filter(a => ymd(parseDate(a.date) || new Date(0)) !== p.date)
+      .concat(p.items.filter(it => it.item).map((it, i) => ({ date:p.date, order:String(i + 1), minutes:String(it.minutes || 0), item:it.item, who:it.who || '', notes:it.notes || '' })));
+  } else if (action === 'excuse'){
+    [raw.availability, araw?.availability].forEach(list => (list || []).forEach(r => { if (r.member === p.member && r.eventid === p.eventId) r.excused = p.excused; }));
+  } else if (action === 'attendance' && araw){
+    const ev = (raw.events || []).find(x => x.id === p.eventId) || {};
+    araw.attendance = (araw.attendance || []).filter(r => r.eventid !== p.eventId)
+      .concat(p.rows.map(r => ({ eventid:p.eventId, event:ev.title, date:ev.date, type:ev.type, member:r.member, status:r.status, excused:r.excused ? 'Yes' : '', attireissue:r.attire ? 'Yes' : '', note:r.note || '' })));
+  } else if (action === 'saveSolo'){
+    const v = p.solo, list = raw.solos ||= [], i = v.id ? list.findIndex(x => x.id === v.id) : -1;
+    if (i >= 0) list[i] = { ...list[i], ...v }; else list.push({ ...v, id:p._newId });
+  } else if (action === 'deleteSolo'){ raw.solos = (raw.solos || []).filter(x => x.id !== p.id);
+  } else if (action === 'saveTask'){
+    const v = p.task, list = raw.tasks ||= [], i = v.id ? list.findIndex(x => x.id === v.id) : -1;
+    if (i >= 0) list[i] = { ...list[i], ...v }; else list.push({ ...v, id:p._newId, status:'Open', createdby:p.auth?.name || '' });
+  } else if (action === 'deleteTask'){ raw.tasks = (raw.tasks || []).filter(x => x.id !== p.id);
+  } else if (action === 'taskDone'){ (raw.tasks || []).forEach(t => { if (t.id === p.id){ t.status = p.done ? 'Done' : 'Open'; t.doneby = p.done ? p.member : ''; } });
+  } else if (action === 'updateMe'){ (raw.members || []).forEach(m => { if (m.name === p.member) Object.assign(m, p.fields); });
+  } else if (action === 'checkin' && araw){ (araw.checkins ||= []).push({ date:ymd(new Date()), member:p.name || '', mood:String(p.mood), note:p.note || '' });
+  } else if (action === 'feedback' && araw){ (araw.feedback ||= []).push({ date:ymd(new Date()), topic:p.topic, for:p.to, message:p.message });
+  } else if (action === 'proof' && araw){ (araw.practice ||= []).push({ submitted:stampNow(), member:p.member, type:p.kind, song:p.song, note:p.note, file:p._url || '' });
+  } else if (action === 'payment' && araw){
+    (araw.payments ||= []).push({ member:p.member, amount:String(p.amount), date:stampNow(), note:p.note || '', recordedby:p.auth?.name || '' });
+  }
+}
+const TRIUM = ['login','adminData','saveEvent','deleteEvent','saveAgenda','excuse','attendance','payment','saveSolo','deleteSolo','saveTask','deleteTask'];
+async function post(action, p){
+  const trium = TRIUM.includes(action);
+  if (trium) p = { ...p, auth: p.auth || S.admin }; else p = { ...p, code:S.code };
+  if (!API_URL){
+    if (trium && !(p.auth && S.d.admins.includes(p.auth.name) && p.auth.pin === DEMO_PIN)){ toast('Wrong name or PIN'); return false; }
+    if (action === 'login') return true;
+    if ((action === 'saveEvent' && !p.event.id) || (action === 'saveSolo' && !p.solo.id) || (action === 'saveTask' && !p.task.id)) p._newId = 'd' + Date.now().toString(36);
+    if (action === 'proof'){ p._url = p.data ? URL.createObjectURL(p._blob) : ''; }
+    if (!['feedback','checkin','proof'].includes(action)){ const w = LS.get('demoWrites', []); w.push({ action, p:{ ...p, auth:{ name:p.auth?.name } } }); LS.set('demoWrites', w); }
+    applyLocal(S.raw, S.araw, action, p); S.d = processData(S.raw); if (S.A) S.A = processAdmin(S.araw);
+    return p._newId ? { id:p._newId } : true;
+  }
+  try {
+    const { _blob, ...send } = p;
+    const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ action, ...send }) });
+    const j = await res.json();
+    if (!j.ok && j.error === 'code'){ S.code = ''; LS.del('code'); render(); throw new Error('the group code changed'); }
+    if (!j.ok) throw new Error(j.error);
+    if (action === 'login') return true;
+    if (trium){ await load(); }
+    else { applyLocal(S.raw, S.araw, action, p); S.d = processData(S.raw); if (S.A) S.A = processAdmin(S.araw); LS.set('cache', { raw:S.raw, at:S.updated }); }
+    return j.id ? { id:j.id } : true;
+  } catch (e){ toast("Didn't save: " + (e.message || 'no connection')); return false; }
+}
+
+// ---------- shared UI bits
+const view = () => $('#view');
+const upcoming = () => S.d.events.filter(e => e.end >= today());
+const myRow = id => (S.d.avail[id] || {})[S.me] || {};
+const myStatus = id => myRow(id).status || '';
+const needsMe = () => S.me ? upcoming().filter(e => !myStatus(e.id)) : [];
+const isNew = e => e.created && (today() - e.created) / 864e5 <= 14 && e.end >= today();
+const askList = () => needsMe().filter(e => e.type !== 'Rehearsal' || isNew(e));
+const myNote = id => (S.A?.notes[id] || {})[S.me]?.note || S.myNotes[id] || '';
+const ICON = {
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  note:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  shirt:'<path d="M8 3l4 2 4-2 5 4-3 3-2-1v12H8V9l-2 1-3-3z"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a7 7 0 0 1 4 6.5"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M18 5l2 2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/>',
+  scale:'<path d="M12 3v18M5 21h14M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+  dollar:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  right:'<path d="M9 6l6 6-6 6"/>', left:'<path d="M15 6l-6 6 6 6"/>', up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const svg = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const chev = `<span class="chev">${svg('right', 18)}</span>`;
+const back = (href, label) => `<a class="back" href="${href}">${svg('left', 18)} ${esc(label)}</a>`;
+const evHref = e => '#/event/' + encodeURIComponent(e.id);
+
+function dateBlock(e){ return `<div class="date ${typeClass(e.type)}"><small>${DOW[e.date.getDay()]}</small><b>${e.date.getDate()}</b></div>`; }
+function statusTag(st, ex){
+  if (!st) return `<span class="tag">No reply</span>`;
+  if (st === 'Yes') return `<span class="tag yes">Yes</span>`;
+  return `<span class="tag ${lc(st)}">${esc(st)}${ex ? ' · ' + esc(ex) : ''}</span>`;
+}
+function eventRow(e){
+  const r = S.me ? myRow(e.id) : null;
+  return `<a class="item" href="${evHref(e)}">${dateBlock(e)}
+    <div class="grow"><div class="title">${esc(e.title)} ${isNew(e) ? '<span class="tag new">New</span>' : ''}</div><div class="muted">${esc(dateText(e))} · ${esc(timeText(e))}${e.location ? ' · ' + esc(e.location) : ''}</div>
+    ${r ? `<div style="margin-top:5px">${statusTag(r.status, r.excused)}</div>` : ''}</div>${chev}</a>`;
+}
+function counts(id){
+  const a = S.d.avail[id] || {}, c = { Yes:0, Maybe:0, No:0 };
+  S.d.members.forEach(m => { const s = a[m.name]?.status; if (c[s] != null) c[s]++; });
+  c.none = S.d.members.length - c.Yes - c.Maybe - c.No; return c;
+}
+// Yes / Maybe / No with a reason box for Maybe and No.
+function availUI(e){
+  const r = myRow(e.id), st = r.status || '', open = S.reason && S.reason.id === e.id;
+  const sel = open ? S.reason.status : st;
+  let h = `<div class="seg" role="group" aria-label="Can you make it?" data-ev="${esc(e.id)}">${['Yes','Maybe','No'].map(s => `<button type="button" class="${lc(s)} ${sel === s ? 'on' : ''}" data-st="${s}" aria-pressed="${sel === s}">${s}</button>`).join('')}</div>`;
+  if (!open && st && st !== 'Yes'){
+    const n = myNote(e.id);
+    h += `<div class="muted" style="margin-top:8px">${r.excused === 'Excused' ? '<span class="tag excused">Excused</span>' : r.excused === 'Unexcused' ? '<span class="tag unexcused">Unexcused</span>' : '<span class="tag pending">Waiting for the Trium</span>'}
+      ${n ? ' “' + esc(n) + '”' : ''} <button class="linkbtn" data-editreason="${esc(e.id)}" data-cur="${esc(st)}">Edit reason</button></div>`;
+  }
+  if (open){
+    const hrs = (eventStart(e) - new Date()) / 36e5;
+    h += `<div class="reason"><label class="f" for="rs-${esc(e.id)}" style="margin-top:0">Why ${S.reason.status === 'No' ? "can't you make it" : 'maybe'}? <span class="muted">Only the Trium sees this.</span></label>
+      <textarea id="rs-${esc(e.id)}" maxlength="500" style="min-height:80px" placeholder="e.g. Chem exam until 8pm, can come after">${esc(myNote(e.id))}</textarea>
+      ${hrs < 24 && hrs > -24 ? `<p class="notice warn" style="margin:8px 0 0">Less than 24 hours' notice. The bylaws ask for 24 hours, so the Trium may mark this unexcused.</p>` : ''}
+      <div class="row" style="margin-top:10px;gap:8px"><button class="btn" data-sendreason="${esc(e.id)}">Send ${esc(S.reason.status)}</button><button class="btn ghost" data-cancelreason>Cancel</button></div></div>`;
+  }
+  return h;
+}
+function needMeCard(){
+  return `<div class="card"><div class="title">Who are you?</div><p class="muted" style="margin:4px 0 12px">Pick your name once so you can give your availability. It's only saved on this phone.</p><a class="btn" href="#/me">Choose my name</a></div>`;
+}
+function planFor(date){ return S.d.agenda.filter(a => sameDay(a.date, date)).sort((a, b) => a.order - b.order); }
+function planList(date, items, limit){
+  const ev = S.d.events.find(e => e.type === 'Rehearsal' && sameDay(e.date, date));
+  let t = ev ? parseTime(ev.start) : null;
+  const rows = items.map(a => { const r = `<div class="item static"><div class="clock">${t != null ? fmtClock(t) : ''}</div><div class="grow"><div class="title">${esc(a.item)}</div>${a.who || a.notes ? `<div class="muted">${[a.who, a.notes].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div><span class="muted">${a.minutes ? a.minutes + ' min' : ''}</span></div>`; if (t != null) t += a.minutes; return r; });
+  return { html: rows.slice(0, limit || rows.length).join(''), end: t, ev };
+}
+
+// ---------- views
+const V = {};
+
+// ---------- faces, exec helpers
+const MOODS = ['Very sad','Sad','Okay','Happy','Very happy'];
+const MOUTH = ['<path d="M11 26.5 Q18 18.5 25 26.5"/>','<path d="M12 25 Q18 21.5 24 25"/>','<path d="M12 23.5 H24"/>','<path d="M12 21.5 Q18 26.5 24 21.5"/>','<path d="M11 20.5 Q18 30 25 20.5 Z" fill="currentColor"/>'];
+const face = (n, sz) => `<svg viewBox="0 0 36 36" ${sz ? `width="${sz}" height="${sz}"` : ''} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/>${n === 1 ? '<path d="M10 11.5l4.5 2M26 11.5l-4.5 2"/>' : ''}<circle cx="13" cy="15" r="1.6" fill="currentColor" stroke="none"/><circle cx="23" cy="15" r="1.6" fill="currentColor" stroke="none"/>${MOUTH[n - 1]}</svg>`;
+const memberOf = n => S.d.members.find(m => m.name === n);
+const isExec = n => !!(memberOf(n)?.role);
+const tasksFor = n => S.d.tasks.filter(t => t.for === n || (lc(t.for) === 'all exec' && isExec(n)));
+const myOpenTasks = () => S.me ? tasksFor(S.me).filter(t => !t.done) : [];
+function taskRow(t){
+  const over = t.due && !t.done && t.due < today();
+  return `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-taskdone="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}">
+    <div class="grow"><div class="title">${esc(t.title)}</div><div class="muted">${esc(t.for)}${t.due ? ` · <span style="${over ? 'color:var(--bad);font-weight:650' : ''}">${over ? 'Overdue: ' : 'Due '}${DOW[t.due.getDay()]} ${md(t.due)}</span>` : ''}${t.done && t.doneBy ? ' · done by ' + esc(t.doneBy) : ''}</div>
+    ${t.details ? `<div class="small" style="margin-top:4px">${esc(t.details)}</div>` : ''}</div>${isAdmin() ? `<a class="linkbtn" href="#/trium-task/${encodeURIComponent(t.id)}">Edit</a>` : ''}</div>`;
+}
+function checkinCard(){
+  if (S.checkMsg) return `<div class="card"><div class="title">Thanks for checking in.</div><p class="small" style="margin:6px 0 0">${S.checkMsg}</p><button class="linkbtn" id="checkOk" style="margin-top:6px">Close</button></div>`;
+  if (LS.get('checkedIn', '') === ymd(today())) return `<p class="muted" style="margin:4px 2px 12px">${face(4, 16)} You checked in with the Trium today. <button class="linkbtn" id="checkAgain">Check in again</button></p>`;
+  return `<div class="card"><div class="title">How are you feeling?</div><div class="muted">Tell Trium.</div>
+    <div class="faces" role="group" aria-label="Mood">${[1,2,3,4,5].map(n => `<button class="face ${S.mood === n ? 'on' : ''}" data-mood="${n}" aria-label="${MOODS[n - 1]}" aria-pressed="${S.mood === n}">${face(n)}</button>`).join('')}</div>
+    ${S.mood ? `<div class="reason"><label class="f" for="ciNote" style="margin-top:0">${MOODS[S.mood - 1]}. Anything you want them to know? <span class="muted">(optional)</span></label><textarea id="ciNote" maxlength="500" style="min-height:70px"></textarea>
+      ${S.me ? `<label class="toggle" style="margin-top:8px"><input type="checkbox" id="ciName" checked> Include my name (${esc(S.me)})</label>` : '<p class="muted">Sent without a name.</p>'}
+      <button class="btn block" id="ciSend" style="margin-top:10px">Send to the Trium</button></div>` : ''}</div>`;
+}
+
+V.code = () => `<div style="text-align:center;padding:30px 10px 10px"><div style="display:inline-grid;place-items:center;width:84px;height:84px;border-radius:22px;background:#0e0e10;border:1px solid #3a3c40"><span style="font:700 46px/1 var(--serif);background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent">S</span></div>
+  <h2 style="margin-top:16px">Welcome</h2><p class="sub">Enter the group code to open the app. The Trium has it.</p></div>
+  <form class="card" id="codeForm"><label class="f" for="codeIn" style="margin-top:0">Group code</label><input type="text" id="codeIn" autocomplete="off" autocapitalize="off" required>
+  ${S.codeErr ? `<p class="notice warn" style="margin:10px 0 0">${esc(S.codeErr)}</p>` : ''}<button class="btn block" type="submit" style="margin-top:12px">Open</button>
+  ${!API_URL ? `<p class="muted" style="margin:10px 0 0">Demo code: ${DEMO_CODE}</p>` : ''}</form>`;
+
+V.home = () => {
+  const d = S.d, up = upcoming(), hr = new Date().getHours();
+  const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let h = `<h2>${esc(hi)}${S.me ? ', ' + esc(S.me) : ''}</h2><p class="sub">${DAYS[new Date().getDay()]}, ${MONTHS[new Date().getMonth()]} ${new Date().getDate()}</p>`;
+  const next = up[0];
+  if (next){
+    const c = counts(next.id);
+    h += `<a class="card hero" href="${evHref(next)}"><div class="k">Next up · ${esc(relDay(next.date) || dateText(next))} · ${esc(next.type)}</div>
+      <div class="t">${esc(next.title)}</div><div class="m">${esc(dateText(next, true))} · ${esc(timeText(next))}</div>
+      ${next.location ? `<div class="m">${esc(next.location)}</div>` : ''}${next.attire ? `<div class="m">Attire: ${esc(next.attire)}</div>` : ''}
+      <div class="m small" style="margin-top:8px">${c.Yes} coming · ${c.Maybe} maybe · ${c.No} can't · ${c.none} no reply</div></a>`;
+  } else h += `<div class="card empty">Nothing on the calendar yet.</div>`;
+  if (!standalone && !LS.get('hideInstall', false)) h += `<div class="notice"><b>Put this on your home screen.</b> ${ios ? 'In Safari, tap Share, then <b>Add to Home Screen</b>.' : 'In Chrome, open the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.'} <button class="linkbtn" id="hideInstall">Hide</button></div>`;
+  if (S.source === 'demo') h += `<div class="notice">Demo mode: sample data, saved only on this device. Trium PIN for the demo is ${DEMO_PIN}.</div>`;
+  if (isAdmin()){
+    const pend = pendingExcuses().length, low = S.A.checkins.filter(c => c.mood <= 2 && c.date && (today() - c.date) / 864e5 <= 7).length;
+    h += `<a class="card row" href="#/trium" style="text-decoration:none"><span class="ic">${svg('key', 18)}</span><div class="grow"><div class="title">Trium tools</div><div class="muted">${[pend && pend + ' to review', low && low + ' low check-in' + (low > 1 ? 's' : '') + ' this week'].filter(Boolean).join(' · ') || 'Signed in as ' + esc(S.admin.name)}</div></div>${chev}</a>`;
+  }
+  h += checkinCard();
+
+  const planDates = [...new Set(d.agenda.map(a => a.date.getTime()))].filter(t => t >= today().getTime()).sort((a, b) => a - b);
+  if (planDates.length){
+    const pd = new Date(planDates[0]), items = planFor(pd), isToday = sameDay(pd, today()), p = planList(pd, items, 6);
+    h += `<h3>${isToday ? "Today's plan" : 'Plan for ' + DAYS[pd.getDay()] + ', ' + md(pd)}${p.ev ? ' · ' + esc(timeText(p.ev)) : ''}</h3>
+      <a class="list" href="#/rehearsal/${pd.getTime()}" style="display:block;text-decoration:none;color:inherit">${p.html}${items.length > 6 ? `<div class="item"><div class="grow muted">+${items.length - 6} more</div>${chev}</div>` : ''}</a>`;
+  }
+  if (!S.me) h += needMeCard();
+  else {
+    const asks = askList(), rest = needsMe().length - asks.length;
+    if (asks.length){
+      h += `<h3>Your availability is needed</h3>` + asks.slice(0, 6).map(e => `<div class="ask ${isNew(e) ? 'isnew' : ''}">
+        <div class="row" style="align-items:flex-start">${dateBlock(e)}<div class="grow"><a href="${evHref(e)}" style="text-decoration:none" class="title">${esc(e.title)}</a> ${isNew(e) ? '<span class="tag new">New</span>' : ''}
+        <div class="muted">${esc(dateText(e, true))} · ${esc(timeText(e))}${e.location ? ' · ' + esc(e.location) : ''}</div></div></div>
+        <div style="margin-top:12px">${availUI(e)}</div></div>`).join('');
+      if (asks.length > 6) h += `<a class="btn ghost block" href="#/avail">${asks.length - 6} more events</a>`;
+    }
+    if (rest > 0) h += `<a class="card row" href="#/avail" style="text-decoration:none"><div class="big">${rest}</div><div class="grow"><div class="title">rehearsal${rest > 1 ? 's' : ''} without an answer</div><div class="muted">Mark them all at once</div></div>${chev}</a>`;
+    const mt = myOpenTasks();
+    if (mt.length) h += `<h3>Your exec tasks</h3><div class="list">${mt.slice(0, 3).map(taskRow).join('')}</div>${mt.length > 3 ? `<a class="btn ghost block" href="#/exec">All ${mt.length} tasks</a>` : ''}`;
+  }
+  const rest = up.slice(1, 5);
+  if (rest.length) h += `<h3>Coming up</h3><div class="list">${rest.map(eventRow).join('')}</div><a class="btn ghost block" href="#/schedule">Full schedule</a>`;
+  const open = d.solos.filter(s => lc(s.status) === 'open');
+  if (open.length) h += `<h3>Solo auditions open</h3><div class="list">${open.map(s => `<a class="item" href="#/solos"><div class="grow"><div class="title">${esc(s.song)}</div><div class="muted">${s.by ? 'Sign up by ' + md(s.by) : 'Sign-ups open'}</div></div>${chev}</a>`).join('')}</div>`;
+  h += `<h3>Quick links</h3><div class="grid2">
+    <a class="tile" href="#/proof"><span class="ic">${svg('mic', 18)}</span><b>Send practice proof</b></a>
+    <a class="tile" href="#/solos"><span class="ic">${svg('note', 18)}</span><b>Solo auditions</b></a>
+    <a class="tile" href="#/attire"><span class="ic">${svg('shirt', 18)}</span><b>Attire guide</b></a>
+    <a class="tile" href="#/feedback"><span class="ic">${svg('chat', 18)}</span><b>Anonymous feedback</b></a></div>`;
+  return h;
+};
+
+V.roster = () => {
+  const by = {};
+  S.d.members.forEach(m => (by[m.year || 'Members'] ||= []).push(m));
+  return back('#/more', 'More') + `<h2>Roster</h2><p class="sub">${S.d.members.length} members. Tap someone for their contact info.</p>` +
+    (S.me ? `<a class="btn ghost block" href="#/member-edit" style="margin-bottom:6px">Update my info</a>` : '') +
+    Object.keys(by).map(y => `<h3>${esc(y)}</h3><div class="list">${by[y].map(m => `<a class="item" href="#/member/${encodeURIComponent(m.name)}"><div class="grow"><div class="title">${esc(m.name)}${m.name === S.me ? ' <span class="tag">You</span>' : ''}</div>${m.role ? `<div class="muted">${esc(m.role)}</div>` : ''}</div>${chev}</a>`).join('')}</div>`).join('');
+};
+function bdayText(b){ const d = parseDate(b) || (String(b).match(/^(\d{1,2})\/(\d{1,2})$/) ? new Date(2000, +RegExp.$1 - 1, +RegExp.$2) : null); return d ? MONTHS[d.getMonth()] + ' ' + d.getDate() : String(b || ''); }
+V.member = name => {
+  const m = memberOf(name);
+  if (!m) return back('#/roster', 'Roster') + `<div class="card empty">Not found.</div>`;
+  const digits = m.phone.replace(/[^\d+]/g, '');
+  const row = (k, v) => `<dt>${k}</dt><dd>${v || '<span class="muted">Not added yet</span>'}</dd>`;
+  return back('#/roster', 'Roster') + `<h2>${esc(m.name)}</h2><p class="sub">${esc([m.role, m.year].filter(Boolean).join(' · '))}</p>
+    <div class="card"><dl class="kv">
+      ${row('Phone', m.phone && esc(m.phone))}${row('Email', m.email && `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>`)}
+      ${row('UVA address', m.address && esc(m.address))}${row('Allergies', m.allergies && esc(m.allergies))}
+      ${row('Birthday', m.birthday && esc(bdayText(m.birthday)))}${m.low ? row('Lowest note', esc(m.low)) : ''}
+    </dl>${digits ? `<div class="wrap" style="margin-top:14px"><a class="btn sm" href="tel:${esc(digits)}">Call</a><a class="btn ghost sm" href="sms:${esc(digits)}">Text</a></div>` : ''}</div>
+    ${m.name === S.me ? `<a class="btn ghost block" href="#/member-edit">Edit my info</a>` : ''}
+    <p class="muted">Only people with the group code can see this.</p>`;
+};
+V['member-edit'] = () => {
+  if (!S.me) return back('#/roster', 'Roster') + needMeCard();
+  const m = memberOf(S.me), f = (id, l, v, t = 'text', ph = '') => `<label class="f" for="${id}">${l}</label><input type="${t}" id="${id}" value="${esc(v)}" placeholder="${esc(ph)}" maxlength="200">`;
+  return back('#/member/' + encodeURIComponent(S.me), 'Back') + `<h2>My info</h2><p class="sub">Shared with everyone in the group.</p>
+    <form class="card" id="meForm">${f('mePhone', 'Phone', m.phone, 'tel', '(434) 555-0123')}${f('meEmail', 'Email', m.email, 'email', 'abc1de@virginia.edu')}
+    ${f('meAddr', 'UVA address', m.address, 'text', 'Dorm and room, or street address')}${f('meAll', 'Allergies', m.allergies, 'text', 'e.g. peanuts, or none')}
+    ${f('meBday', 'Birthday', m.birthday, 'text', 'e.g. 3/14')}<button class="btn block" type="submit" style="margin-top:14px">Save</button></form>`;
+};
+
+V.solos = () => {
+  let h = back('#/more', 'More') + `<div class="row"><h2 class="grow">Solo auditions</h2>${isAdmin() ? `<a class="btn sm" href="#/trium-solo/new">${svg('plus', 16)} Audition</a>` : ''}</div><p class="sub">Lyrics, references and what ${esc(S.d.md || 'the music director')} is looking for.</p>`;
+  if (!S.d.solos.length) return h + `<div class="card empty">No solo auditions posted right now.</div>`;
+  const order = { open:0, example:1, closed:2 };
+  return h + [...S.d.solos].sort((a, b) => (order[lc(a.status)] ?? 1) - (order[lc(b.status)] ?? 1)).map((s, i) => {
+    const st = lc(s.status), mine = S.me && S.d.signups.some(x => x.name === S.me && lc(x.song) === lc(s.song));
+    const who = S.d.signups.filter(x => lc(x.song) === lc(s.song)).map(x => x.name), yt = safeUrl(s.youtube);
+    return `<div class="card" ${st === 'closed' ? 'style="opacity:.6"' : ''}><div class="row"><div class="grow"><div class="title" style="font-size:18px">${esc(s.song)}</div>${s.artist ? `<div class="muted">${esc(s.artist)}</div>` : ''}</div><span class="tag ${st === 'open' ? 'yes' : st === 'closed' ? '' : 'maybe'}">${esc(s.status)}</span></div>
+      <dl class="kv" style="margin-top:12px"><dt>Audition</dt><dd>${s.date ? DOW[s.date.getDay()] + ', ' + md(s.date) : 'TBD'}${s.time ? ' · ' + esc(s.time) : ''}</dd>${s.location ? `<dt>Where</dt><dd>${esc(s.location)}</dd>` : ''}
+      ${s.by ? `<dt>Sign up by</dt><dd>${md(s.by)}</dd>` : ''}${s.prepare ? `<dt>Prepare</dt><dd>${esc(s.prepare)}</dd>` : ''}${s.notes ? `<dt>Notes</dt><dd>${esc(s.notes)}</dd>` : ''}</dl>
+      ${s.looking ? `<div class="look"><div class="title small">What ${esc(S.d.md || 'the MD')} wants to see</div><div style="margin-top:4px;white-space:pre-wrap">${esc(s.looking)}</div></div>` : ''}
+      ${yt || s.lyrics ? `<div class="wrap" style="margin-top:12px">${yt ? `<a class="btn ghost sm" href="${esc(yt)}" target="_blank" rel="noopener">▶ Listen on YouTube</a>` : ''}</div>` : ''}
+      ${s.lyrics ? `<details style="margin-top:10px"><summary class="title" style="cursor:pointer">Lyrics</summary><p class="lyrics">${esc(s.lyrics)}</p></details>` : ''}
+      ${st === 'open' ? (mine ? `<p style="margin:12px 0 0"><span class="tag yes">You're signed up</span> <span class="muted">${who.length} signed up</span></p>` :
+        S.me ? `<div style="margin-top:12px"><input type="text" maxlength="300" placeholder="Optional note" id="sn${i}" aria-label="Note"><button class="btn block" style="margin-top:8px" data-solo="${esc(s.song)}" data-i="${i}">Sign me up</button><p class="muted" style="margin:6px 0 0">${who.length} signed up so far</p></div>` :
+        `<p style="margin:12px 0 0"><a href="#/me">Choose your name</a> to sign up.</p>`) : ''}
+      ${isAdmin() ? `<div class="row" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px"><div class="grow muted">Signed up: ${who.length ? who.map(esc).join(', ') : 'nobody yet'}</div><a class="btn ghost sm" href="#/trium-solo/${encodeURIComponent(s.id)}">Edit</a></div>` : ''}</div>`;
+  }).join('');
+};
+
+V.proof = () => {
+  let h = back('#/', 'Home') + `<h2>Practice proof</h2><p class="sub">Send a voice memo, selfie or video of you practicing. Only the Trium sees it.</p>`;
+  if (!S.me) return h + needMeCard();
+  const kinds = ['Voice memo','Selfie','Video'], k = S.proofKind, accept = { 'Voice memo':'audio/*', 'Selfie':'image/*', 'Video':'video/*' }[k];
+  const mine = LS.get('myProof', []).slice(-5).reverse();
+  h += `<form class="card" id="proofForm"><div class="chips" role="group" aria-label="Type">${kinds.map(x => `<button type="button" class="chip ${x === k ? 'on' : ''}" data-kind="${x}">${x}</button>`).join('')}</div>
+    ${k === 'Voice memo' ? `<div class="row" style="margin:4px 0 12px"><button type="button" class="rec ${S.rec ? 'on' : ''}" id="recBtn" aria-label="${S.rec ? 'Stop recording' : 'Record'}">${S.rec ? '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>' : svg('mic', 26)}</button>
+      <div class="grow"><div class="title" id="recLabel">${S.rec ? 'Recording… tap to stop' : S.recBlob ? 'Recorded. Listen back below.' : 'Tap to record'}</div><div class="muted">Or attach a memo from your phone below.</div></div></div>
+      ${S.recBlob ? `<audio controls src="${S.recUrl}" style="width:100%;margin-bottom:10px"></audio>` : ''}` : ''}
+    <label class="f" for="pfFile" style="margin-top:0">${k === 'Voice memo' ? 'Or choose a file' : k === 'Selfie' ? 'Photo' : 'Video'}</label><input type="file" id="pfFile" accept="${accept}" ${k === 'Selfie' ? 'capture="user"' : ''} style="width:100%">
+    <label class="f" for="pfSong">Song</label><select id="pfSong"><option value="">General practice</option>${S.d.songs.map(x => `<option>${esc(x.name)}</option>`).join('')}</select>
+    <label class="f" for="pfNote">Note <span class="muted">(optional)</span></label><input type="text" id="pfNote" maxlength="300" placeholder="e.g. Voice 2 on the bridge">
+    <button class="btn block" type="submit" style="margin-top:14px">Send to the Trium</button><p class="muted" style="margin:8px 0 0">Up to 15 MB. Photos are shrunk automatically.</p></form>`;
+  if (mine.length) h += `<h3>You've sent</h3><div class="list">${mine.map(x => `<div class="item static"><div class="grow"><div class="title">${esc(x.kind)}${x.song ? ' · ' + esc(x.song) : ''}</div><div class="muted">${esc(x.at)}</div></div><span class="tag yes">Sent</span></div>`).join('')}</div>`;
+  return h;
+};
+
+V.exec = () => {
+  const f = S.execFilter, all = S.d.tasks;
+  let list = f === 'Mine' ? (S.me ? tasksFor(S.me).filter(t => !t.done) : []) : f === 'Done' ? all.filter(t => t.done) : all.filter(t => !t.done);
+  list = list.slice().sort((a, b) => (a.due || 8e15) - (b.due || 8e15));
+  const execs = S.d.members.filter(m => m.role);
+  return `<div class="row"><h2 class="grow">Exec tasks</h2>${isAdmin() ? `<a class="btn sm" href="#/trium-task/new">${svg('plus', 16)} Task</a>` : ''}</div>
+    <p class="sub">Tasks and reminders from the Trium for the exec team${execs.length ? ': ' + execs.map(m => esc(m.name) + ' (' + esc(m.role) + ')').join(', ') : ''}.</p>
+    <div class="chips">${['Mine','Open','Done'].map(x => `<button class="chip ${f === x ? 'on' : ''}" data-execf="${x}">${x === 'Mine' ? 'Mine' : x === 'Open' ? 'All open' : 'Done'}</button>`).join('')}</div>
+    ${f === 'Mine' && !S.me ? needMeCard() : list.length ? `<div class="list">${list.map(taskRow).join('')}</div>` : `<div class="card empty">${f === 'Mine' ? 'Nothing assigned to you right now.' : 'Nothing here.'}</div>`}`;
+};
+V['trium-task'] = id => {
+  const g = triumGate(); if (g) return g;
+  const t = id && id !== 'new' ? S.d.tasks.find(x => x.id === id) : null, v = t || { for:'All exec', title:'', details:'', due:null };
+  const execs = S.d.members.filter(m => m.role), others = S.d.members.filter(m => !m.role);
+  return back('#/exec', 'Exec tasks') + `<h2>${t ? 'Edit task' : 'New task'}</h2>
+    <form class="card" id="taskForm" data-id="${esc(t ? t.id : '')}">
+      <label class="f" for="tkFor" style="margin-top:0">For</label><select id="tkFor"><option ${v.for === 'All exec' ? 'selected' : ''}>All exec</option>
+        ${execs.length ? `<optgroup label="Exec">${execs.map(m => `<option value="${esc(m.name)}" ${v.for === m.name ? 'selected' : ''}>${esc(m.name)} (${esc(m.role)})</option>`).join('')}</optgroup>` : ''}
+        <optgroup label="Members">${others.map(m => `<option ${v.for === m.name ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup></select>
+      <label class="f" for="tkTitle">Task or reminder</label><input type="text" id="tkTitle" maxlength="160" required value="${esc(v.title)}" placeholder="e.g. Post concert flyer on Instagram">
+      <label class="f" for="tkDue">Due <span class="muted">(optional)</span></label><input type="date" id="tkDue" value="${v.due ? ymd(v.due) : ''}">
+      <label class="f" for="tkDetails">Details <span class="muted">(optional)</span></label><textarea id="tkDetails" maxlength="1000" style="min-height:80px">${esc(v.details)}</textarea>
+      <button class="btn block" type="submit" style="margin-top:14px">${t ? 'Save' : 'Add task'}</button>
+      ${t ? `<button class="btn danger block" type="button" id="tkDel" style="margin-top:8px">${S.confirmDel === t.id ? 'Tap again to delete' : 'Delete task'}</button>` : ''}</form>
+    <p class="muted">Anyone in the group can see exec tasks; the person it's for can tick it off.</p>`;
+};
+V['trium-solo'] = id => {
+  const g = triumGate(); if (g) return g;
+  const s = id && id !== 'new' ? S.d.solos.find(x => x.id === id) : null;
+  const v = s || { song:'', artist:'', status:'Open', date:null, time:'', location:'', by:null, prepare:'', youtube:'', looking:'', lyrics:'', notes:'' };
+  const inp = (i, l, val, t = 'text', ph = '') => `<label class="f" for="${i}">${l}</label><input type="${t}" id="${i}" value="${esc(val)}" placeholder="${esc(ph)}">`;
+  return back('#/solos', 'Solo auditions') + `<h2>${s ? 'Edit audition' : 'New solo audition'}</h2>
+    <form class="card" id="soloForm" data-id="${esc(s ? s.id : '')}">
+      <label class="f" for="soSong" style="margin-top:0">Song</label><input type="text" id="soSong" required maxlength="120" value="${esc(v.song)}">
+      ${inp('soArtist', 'Artist', v.artist)}
+      <label class="f" for="soStatus">Status</label><select id="soStatus">${['Open','Closed'].map(x => `<option ${lc(v.status) === lc(x) ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <div class="grid2"><div>${inp('soDate', 'Audition date', v.date ? ymd(v.date) : '', 'date')}</div><div>${inp('soTime', 'Time', hhmm(v.time), 'time')}</div></div>
+      <div class="grid2"><div>${inp('soLoc', 'Location', v.location)}</div><div>${inp('soBy', 'Sign up by', v.by ? ymd(v.by) : '', 'date')}</div></div>
+      ${inp('soYt', 'YouTube link', v.youtube, 'url', 'https://youtu.be/...')}
+      <label class="f" for="soLook">What you want to see</label><textarea id="soLook" maxlength="2000" style="min-height:90px" placeholder="e.g. Belt the last chorus, show me your riffs in the bridge">${esc(v.looking)}</textarea>
+      ${inp('soPrep', 'What to prepare', v.prepare, 'text', 'e.g. Verse 2 + chorus, about 60 seconds')}
+      <label class="f" for="soLyrics">Audition lyrics</label><textarea id="soLyrics" maxlength="20000" style="min-height:180px">${esc(v.lyrics)}</textarea>
+      ${inp('soNotes', 'Other notes', v.notes)}
+      <button class="btn block" type="submit" style="margin-top:14px">${s ? 'Save' : 'Post audition'}</button>
+      ${s ? `<button class="btn danger block" type="button" id="soDel" style="margin-top:8px">${S.confirmDel === s.id ? 'Tap again to delete' : 'Delete audition'}</button>` : ''}</form>`;
+};
+V['trium-feedback'] = () => {
+  const g = triumGate(); if (g) return g;
+  const tos = ['All', ...new Set(S.A.feedback.map(f => f.to).filter(Boolean))];
+  const list = S.A.feedback.filter(f => S.fbFilter === 'All' || f.to === S.fbFilter);
+  return back('#/trium', 'Trium') + `<h2>Anonymous feedback</h2><p class="sub">${S.A.feedback.length} messages. No names are ever attached.</p>
+    <div class="chips">${tos.map(t => `<button class="chip ${S.fbFilter === t ? 'on' : ''}" data-fbf="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    ${list.length ? list.map(f => `<div class="card"><div class="muted">${f.date ? md(f.date) : ''} · ${esc(f.topic)} · for ${esc(f.to)}</div><p style="margin:8px 0 0;white-space:pre-wrap">${esc(f.msg)}</p></div>`).join('') : '<div class="card empty">No feedback yet.</div>'}`;
+};
+V['trium-checkins'] = () => {
+  const g = triumGate(); if (g) return g;
+  const recent = S.A.checkins.filter(c => c.date && (today() - c.date) / 864e5 <= 14);
+  const cnt = [1,2,3,4,5].map(n => recent.filter(c => c.mood === n).length), max = Math.max(1, ...cnt);
+  const avg = recent.length ? recent.reduce((s, c) => s + c.mood, 0) / recent.length : 0;
+  return back('#/trium', 'Trium') + `<h2>Check-ins</h2><p class="sub">How the group is feeling, last 14 days.</p>
+    ${recent.length ? `<div class="card"><div class="row"><span style="color:var(--ink)">${face(Math.round(avg), 44)}</span><div class="grow"><div class="big">${avg.toFixed(1)}</div><div class="muted">average of ${recent.length} check-in${recent.length > 1 ? 's' : ''}</div></div></div>
+      <div style="margin-top:14px;display:grid;gap:8px">${[5,4,3,2,1].map(n => `<div class="row" style="gap:10px">${face(n, 22)}<div class="grow"><div class="bar" style="width:${Math.max(4, cnt[n - 1] / max * 100)}%;${cnt[n - 1] ? '' : 'opacity:.3'}"></div></div><span class="muted" style="width:24px;text-align:right">${cnt[n - 1]}</span></div>`).join('')}</div></div>` : ''}
+    ${S.A.checkins.length ? `<div class="list">${S.A.checkins.slice(0, 60).map(c => `<div class="item static" ${c.mood <= 2 ? 'style="background:var(--bad-soft)"' : ''}>${face(c.mood, 30)}<div class="grow"><div class="title">${c.name ? esc(c.name) : 'Anonymous'} <span class="muted">· ${MOODS[c.mood - 1]}</span></div>${c.note ? `<div class="small">${esc(c.note)}</div>` : ''}</div><span class="muted">${c.date ? md(c.date) : ''}</span></div>`).join('')}</div>` : '<div class="card empty">No check-ins yet.</div>'}`;
+};
+V['trium-proof'] = () => {
+  const g = triumGate(); if (g) return g;
+  const wk = new Date(today() - 6 * 864e5), list = S.A.practice.filter(p => !S.proofWho || p.member === S.proofWho);
+  const counts = S.d.members.map(m => ({ n:m.name, c:S.A.practice.filter(p => p.member === m.name && p.at && p.at >= wk).length }));
+  return back('#/trium', 'Trium') + `<h2>Practice proof</h2><p class="sub">Last 7 days: ${counts.filter(x => x.c).length} of ${counts.length} members sent something.</p>
+    <div class="wrap" style="margin-bottom:12px">${counts.map(x => `<button class="mchip ${S.proofWho === x.n ? 'override' : ''} ${x.c ? '' : 'off'}" data-pwho="${esc(x.n)}" style="text-decoration:none">${esc(x.n)} <b>${x.c}</b></button>`).join('')}</div>
+    ${S.proofWho ? `<button class="linkbtn" data-pwho="" style="margin-bottom:8px">Show everyone</button>` : ''}
+    ${list.length ? `<div class="list">${list.map(p => `<div class="item static"><span class="ic">${svg(p.kind === 'Voice memo' ? 'mic' : p.kind === 'Selfie' ? 'user' : 'note', 18)}</span><div class="grow"><div class="title">${esc(p.member)} · ${esc(p.kind)}</div><div class="muted">${p.at ? md(p.at) + ' ' + fmtClock(p.at.getHours() * 60 + p.at.getMinutes()) : ''}${p.song ? ' · ' + esc(p.song) : ''}${p.note ? ' · ' + esc(p.note) : ''}</div></div>${p.url ? `<a class="btn ghost sm" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : ''}</div>`).join('')}</div>` : '<div class="card empty">Nothing yet.</div>'}`;
+};
+
+V.schedule = () => {
+  const types = ['All', ...new Set(S.d.events.map(e => e.type))];
+  if (![...types, 'Past'].includes(S.filter)) S.filter = 'All';
+  const past = S.filter === 'Past';
+  let list = past ? S.d.events.filter(e => e.end < today()).reverse() : upcoming();
+  if (!past && S.filter !== 'All') list = list.filter(e => e.type === S.filter);
+  let h = `<div class="row"><h2 class="grow">Schedule</h2>${isAdmin() ? `<a class="btn sm" href="#/trium-event/new">${svg('plus', 16)} Event</a>` : ''}</div><p class="sub">${upcoming().length} upcoming events</p>
+    <div class="chips">${[...types, 'Past'].map(t => `<button class="chip ${S.filter === t ? 'on' : ''}" data-filter="${esc(t)}">${esc(t === 'Rehearsal' ? 'Rehearsals' : t === 'Gig' ? 'Gigs' : t)}</button>`).join('')}</div>`;
+  if (!list.length) return h + `<div class="card empty">Nothing here.</div>`;
+  let month = '';
+  return h + list.map(e => { const m = MONTHS[e.date.getMonth()] + ' ' + e.date.getFullYear(); let pre = '';
+    if (m !== month){ pre = (month ? '</div>' : '') + `<h3>${m}</h3><div class="list">`; month = m; }
+    return pre + eventRow(e); }).join('') + '</div>';
+};
+
+V.event = id => {
+  const e = S.d.events.find(x => x.id === id);
+  if (!e) return back('#/schedule', 'Schedule') + `<div class="card empty">That event isn't on the schedule anymore.</div>`;
+  const c = counts(e.id), a = S.d.avail[e.id] || {}, notes = S.A?.notes[e.id] || {};
+  const look = S.d.attire.find(x => lc(x.look) === lc(e.attire));
+  const hasPlan = planFor(e.date).length;
+  const group = st => S.d.members.filter(m => (a[m.name]?.status || '') === st);
+  let h = back('#/schedule', 'Schedule') + `<div class="wrap" style="margin-top:4px"><span class="tag ${typeClass(e.type)}">${esc(e.type)}</span>${isNew(e) ? '<span class="tag new">New</span>' : ''}</div>
+    <h2>${esc(e.title)}</h2>
+    <div class="card"><dl class="kv">
+      <dt>When</dt><dd>${esc(dateText(e, true))}<br>${esc(timeText(e))}</dd>
+      <dt>Where</dt><dd>${esc(e.location || 'TBD')}</dd>
+      ${e.attire ? `<dt>Attire</dt><dd>${look ? `<a href="#/attire">${esc(e.attire)}</a>` : esc(e.attire)}</dd>` : ''}
+      ${e.songs ? `<dt>Songs</dt><dd>${esc(e.songs)}</dd>` : ''}
+      ${e.notes ? `<dt>Notes</dt><dd>${esc(e.notes)}</dd>` : ''}
+    </dl>
+    <div class="wrap" style="margin-top:14px">
+      <button class="btn ghost sm" data-ics="${esc(e.id)}">${svg('cal', 16)} Add to calendar</button>
+      ${hasPlan ? `<a class="btn ghost sm" href="#/rehearsal/${e.date.getTime()}">${svg('note', 16)} Plan</a>` : ''}
+      ${e.type === 'Gig' ? `<a class="btn ghost sm" href="#/planner/${encodeURIComponent(e.id)}">${svg('grid', 16)} Can we do it?</a>` : ''}
+    </div>
+    ${isAdmin() ? `<div class="wrap" style="margin-top:8px"><a class="btn sm" href="#/trium-event/${encodeURIComponent(e.id)}">Edit event</a><a class="btn sm" href="#/trium-attend/${encodeURIComponent(e.id)}">Attendance</a></div>` : ''}</div>`;
+  if (e.end >= today()){
+    h += `<h3>Your availability</h3>` + (S.me ? `<div class="card">${availUI(e)}</div>` : needMeCard());
+  }
+  h += `<h3>Who's coming</h3><div class="card"><div class="wrap" style="margin-bottom:6px"><span class="tag yes">${c.Yes} yes</span><span class="tag maybe">${c.Maybe} maybe</span><span class="tag no">${c.No} no</span><span class="tag">${c.none} no reply</span></div>
+    ${[['Yes','Coming'],['Maybe','Maybe'],['No',"Can't come"],['','No reply yet']].map(([st, l]) => { const g = group(st); return g.length ? `<div style="margin-top:10px"><div class="muted">${l}</div><div>${g.map(m => { const r = a[m.name]; const n = notes[m.name]?.note; return esc(m.name) + (r?.excused ? ` <span class="muted">(${esc(lc(r.excused))})</span>` : '') + (isAdmin() && n ? ` <span class="muted">– ${esc(n)}</span>` : ''); }).join(isAdmin() ? '<br>' : ', ')}</div></div>` : ''; }).join('')}
+    ${!isAdmin() ? '<p class="muted" style="margin:12px 0 0">Reasons are only visible to the Trium.</p>' : ''}</div>`;
+  return h;
+};
+
+V.avail = () => {
+  let h = `<h2>Availability</h2>`;
+  if (!S.me) return h + `<p class="sub">Let the Trium know what you can make.</p>` + needMeCard();
+  const up = upcoming(), nm = needsMe().length;
+  h += `<p class="sub">Answering as <b>${esc(S.me)}</b> · <a href="#/me">not you?</a><br>${nm ? nm + ' still need an answer.' : "You're all caught up."} Maybe and No need a reason, which only the Trium sees.</p>`;
+  if (!up.length) return h + `<div class="card empty">No upcoming events.</div>`;
+  const pend = needsMe();
+  if (pend.length > 1) h += `<button class="btn ghost block" id="allYes" style="margin-bottom:6px">Mark all ${pend.length} unanswered as Yes</button>`;
+  let month = '';
+  return h + up.map(e => { const m = MONTHS[e.date.getMonth()]; let pre = '';
+    if (m !== month){ pre = (month ? '</div>' : '') + `<h3>${m}</h3><div class="list">`; month = m; }
+    return pre + `<div class="att"><div class="row">${dateBlock(e)}<div class="grow"><a href="${evHref(e)}" style="text-decoration:none" class="title">${esc(e.title)}</a> ${isNew(e) ? '<span class="tag new">New</span>' : ''}<div class="muted">${esc(timeText(e))}${e.location ? ' · ' + esc(e.location) : ''}</div></div></div><div style="margin-top:10px">${availUI(e)}</div></div>`;
+  }).join('') + '</div>';
+};
+
+V.rehearsal = key => {
+  const dates = [...new Set(S.d.agenda.map(a => a.date.getTime()))].sort((a, b) => a - b);
+  const future = dates.filter(t => t >= today().getTime());
+  let target = key ? new Date(+key) : null;
+  if (!target || isNaN(target)) target = future.length ? new Date(future[0]) : (upcoming().find(e => e.type === 'Rehearsal')?.date || null);
+  let h = `<div class="row"><h2 class="grow">Rehearsal plan</h2>${isAdmin() && target ? `<a class="btn sm" href="#/trium-plan/${ymd(target)}">Edit</a>` : ''}</div>`;
+  if (!target) return h + `<div class="card empty">No rehearsals scheduled.</div>`;
+  const items = planFor(target), p = planList(target, items), total = items.reduce((s, a) => s + a.minutes, 0);
+  h += `<p class="sub">${DAYS[target.getDay()]}, ${md(target)}${p.ev ? ' · ' + esc(timeText(p.ev)) + (p.ev.location ? ' · ' + esc(p.ev.location) : '') : ''}</p>`;
+  if (dates.length > 1) h += `<select id="rehPick" aria-label="Pick a day" style="margin-bottom:12px">${dates.map(t => { const d = new Date(t); return `<option value="${t}" ${t === target.getTime() ? 'selected' : ''}>${DOW[d.getDay()]} ${md(d)}${sameDay(d, today()) ? ' (today)' : ''}</option>`; }).join('')}</select>`;
+  if (p.ev?.notes) h += `<div class="notice">${esc(p.ev.notes)}</div>`;
+  if (!items.length) return h + `<div class="card empty">${esc(S.d.md || 'The music director')} hasn't posted this plan yet.</div>`;
+  return h + `<div class="list">${p.html}</div><p class="muted" style="text-align:center">${total} minutes planned${p.end != null ? ' · ends around ' + fmtClock(p.end) : ''}</p>`;
+};
+
+V.more = () => {
+  const files = safeUrl(S.d.st['files folder link']);
+  const link = (href, ic, t, sub, ext) => `<a class="item" href="${esc(href)}" ${ext ? 'target="_blank" rel="noopener"' : ''}><span class="ic">${svg(ic, 18)}</span><div class="grow"><div class="title">${esc(t)}</div>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}</div>${chev}</a>`;
+  return `<h2>More</h2><p class="sub">${esc(S.d.group)}</p><div class="list">
+    ${link('#/attire', 'shirt', 'Attire guide', 'What to wear for each look')}
+    ${link('#/solos', 'mic', 'Solo auditions', 'Upcoming auditions and sign-ups')}
+    ${link('#/feedback', 'chat', 'Anonymous feedback', 'No names attached')}
+    ${link('#/planner', 'grid', 'Gig planner', "Which songs work with who's free")}
+    ${link('#/roster', 'people', 'Roster', 'Numbers, emails, addresses, birthdays')}
+    ${link('#/proof', 'mic', 'Practice proof', 'Send a voice memo or selfie')}
+    ${link('#/exec', 'clip', 'Exec tasks', S.d.tasks.filter(t => !t.done).length + ' open')}
+    ${files ? link(files, 'folder', 'Music files folder', 'Opens in a new tab', true) : ''}
+    ${link('#/me', 'user', S.me ? 'You: ' + S.me : 'Choose your name', 'Only saved on this device')}
+    ${link('#/trium', 'key', isAdmin() ? 'Trium tools' : 'Trium sign-in', isAdmin() ? 'Signed in as ' + S.admin.name : 'For the president, music director and business manager')}
+  </div>
+  <p class="muted" style="text-align:center">${S.source === 'demo' ? 'Running on sample data (demo mode).' : S.updated ? 'Last synced ' + new Date(S.updated).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''}</p>`;
+};
+
+V.attire = () => {
+  const up = upcoming().filter(e => e.attire);
+  let h = back('#/more', 'More') + `<h2>Attire guide</h2><p class="sub">Each event lists which look to wear. Wrong attire at a gig is a fine.</p>`;
+  if (!S.d.attire.length) return h + `<div class="card empty">No attire looks posted yet.</div>`;
+  return h + S.d.attire.map(a => { const uses = up.filter(e => lc(e.attire) === lc(a.look));
+    return `<div class="card"><h2 style="font-size:22px;margin-top:0">${esc(a.look)}</h2>${a.when ? `<p class="muted" style="margin:0 0 10px">${esc(a.when)}</p>` : ''}
+      <dl class="kv">${a.wear ? `<dt>Wear</dt><dd>${esc(a.wear)}</dd>` : ''}${a.avoid ? `<dt>Avoid</dt><dd>${esc(a.avoid)}</dd>` : ''}${a.notes ? `<dt>Notes</dt><dd>${esc(a.notes)}</dd>` : ''}</dl>
+      ${uses.length ? `<div class="muted" style="margin-top:10px">Next: ${uses.slice(0, 3).map(e => `<a href="${evHref(e)}">${esc(e.title)} (${md(e.date)})</a>`).join(', ')}</div>` : ''}</div>`; }).join('');
+};
+
+V.feedback = () => {
+  if (S.sent) return back('#/more', 'More') + `<h2>Thank you</h2><div class="card"><p style="margin-top:0">Your feedback was sent anonymously.</p><button class="btn" id="another">Send more</button></div>`;
+  const pres = S.d.members.find(m => lc(m.role) === 'president')?.name;
+  const to = ['The whole Trium', pres ? 'President (' + pres + ')' : 'President', S.d.md ? 'Music director (' + S.d.md + ')' : 'Music director', S.d.bm ? 'Business manager (' + S.d.bm + ')' : 'Business manager'];
+  return back('#/more', 'More') + `<h2>Anonymous feedback</h2><p class="sub">${esc(S.d.st['feedback intro'] || 'Your name is never attached.')}</p>
+    <div class="card"><form id="fb">
+      <label class="f" for="fbTopic" style="margin-top:0">Topic</label><select id="fbTopic">${['Rehearsals','Music & arrangements','Gigs','Social','Leadership','Something else'].map(t => `<option>${t}</option>`).join('')}</select>
+      <label class="f" for="fbTo">For</label><select id="fbTo">${to.map(t => `<option>${esc(t)}</option>`).join('')}</select>
+      <label class="f" for="fbMsg">Your feedback</label><textarea id="fbMsg" maxlength="3000" required placeholder="What's on your mind?" style="min-height:140px"></textarea>
+      <p class="muted">Goes to the Trium. Your name isn't sent, even if you've picked it in this app. Only the date is saved.</p>
+      <button class="btn block" type="submit">Send anonymously</button></form></div>`;
+};
+
+V.me = () => back('#/more', 'Back') + `<h2>Who are you?</h2><p class="sub">Only saved on this phone. Used for availability and solo sign-ups, never for feedback.</p>
+  <div class="list">${S.d.members.map(m => `<button class="item" data-me="${esc(m.name)}"><div class="grow"><div class="title">${esc(m.name)}</div><div class="muted">${esc([m.year, m.role].filter(Boolean).join(' · '))}</div></div>${S.me === m.name ? '<span class="tag yes">You</span>' : ''}</button>`).join('')}</div>
+  ${S.me ? '<button class="btn ghost block" data-me="">Clear my name</button>' : ''}`;
+
+V.planner = id => {
+  const gigs = upcoming().filter(e => e.type === 'Gig'), others = upcoming().filter(e => e.type !== 'Gig'), P = S.planner;
+  if (id) P.eventId = id;
+  if (!P.eventId || !S.d.events.some(e => e.id === P.eventId)) P.eventId = (gigs[0] || others[0])?.id || '';
+  let h = back('#/more', 'More') + `<h2>Gig planner</h2><p class="sub">Which songs can we do with the people who said yes? Each song needs its solo, perc and every part covered, with no one doubled up.</p>`;
+  if (!P.eventId) return h + `<div class="card empty">No upcoming events.</div>`;
+  if (!S.d.songs.length) return h + `<div class="card empty">Add songs and part assignments in the Songs tab of the sheet.</div>`;
+  const e = S.d.events.find(x => x.id === P.eventId), a = S.d.avail[e.id] || {}, over = P.over[e.id] || {};
+  const opt = x => `<option value="${esc(x.id)}" ${x.id === e.id ? 'selected' : ''}>${esc(x.title)} · ${md(x.date)}</option>`;
+  h += `<select id="plPick" aria-label="Event">${gigs.length ? `<optgroup label="Gigs">${gigs.map(opt).join('')}</optgroup>` : ''}${others.length ? `<optgroup label="Other events">${others.map(opt).join('')}</optgroup>` : ''}</select>
+    <label class="toggle" style="margin:12px 2px"><input type="checkbox" id="plMaybe" ${P.maybe ? 'checked' : ''}> Count "maybe" as available</label>`;
+  const isIn = m => m in over ? over[m] : (a[m]?.status === 'Yes' || (P.maybe && a[m]?.status === 'Maybe'));
+  const free = new Set(S.d.members.filter(m => isIn(m.name)).map(m => lc(m.name)));
+  h += `<div class="card"><div class="row" style="margin-bottom:10px"><div class="big">${free.size}</div><div class="grow muted">of ${S.d.members.length} available. Tap a name to try "what if" (dashed = changed).</div>${Object.keys(over).length ? '<button class="linkbtn" id="plReset">Reset</button>' : ''}</div>
+    <div class="wrap">${S.d.members.map(m => `<button class="mchip ${m.name in over ? 'override' : ''} ${isIn(m.name) ? '' : 'off'}" data-tog="${esc(m.name)}" aria-pressed="${isIn(m.name)}"><span class="dot ${lc(a[m.name]?.status)}"></span>${esc(m.name)}</button>`).join('')}</div>
+    <div class="muted" style="margin-top:10px;font-size:13px"><span class="dot yes"></span> yes &nbsp;<span class="dot maybe"></span> maybe &nbsp;<span class="dot no"></span> no &nbsp;<span class="dot"></span> no reply</div></div>`;
+  const res = S.d.songs.map(s => ({ s, r: checkSong(s, free) }));
+  h += `<h3>${res.filter(x => x.r.ok).length} of ${res.length} songs work</h3>`;
+  return h + res.sort((x, y) => y.r.ok - x.r.ok).map(({ s, r }) => {
+    const cls = !r.ok ? 'bad' : r.thin.length ? 'thin' : '';
+    const why = !r.ok ? (r.missing.length ? 'Missing: ' + r.missing.join(', ') : 'Not enough people to cover every role without doubling up') : r.thin.length ? 'Only one singer on: ' + r.thin.join(', ') : 'Fully covered';
+    return `<details class="card song ${cls}"><summary style="list-style:none;cursor:pointer"><div class="row"><div class="grow"><div class="title">${r.ok ? '✓' : '✗'} ${esc(s.name)}</div><div class="muted">${esc(why)}</div></div>${s.act ? `<span class="muted">${esc(s.act)}</span>` : ''}</div></summary>
+      <div class="roles">${r.roles.map(x => `<span class="muted">${esc(x.label)}</span><span>${x.ok.length ? x.ok.map(esc).join(', ') : `<span class="x">nobody (${x.cands.map(esc).join(', ')} out)</span>`}</span>`).join('')}</div>${s.notes ? `<p class="muted" style="margin:6px 0 0">${esc(s.notes)}</p>` : ''}</details>`;
+  }).join('');
+};
+function checkSong(song, free){
+  const roles = song.roles.map(r => ({ ...r, ok: r.cands.filter(c => free.has(lc(c))) }));
+  const missing = roles.filter(r => !r.ok.length).map(r => r.label);
+  if (missing.length) return { ok:false, missing, roles };
+  const order = [...roles].sort((a, b) => a.ok.length - b.ok.length), used = new Set();
+  const bt = i => { if (i === order.length) return true;
+    for (const c of order[i].ok){ const k = lc(c); if (used.has(k)) continue; used.add(k); if (bt(i + 1)) return true; used.delete(k); }
+    return false; };
+  if (!bt(0)) return { ok:false, missing:[], roles };
+  return { ok:true, thin: roles.filter(r => r.kind === 'part' && r.ok.length === 1).map(r => r.label), roles };
+}
+
+// ---------- trium
+function pendingExcuses(){
+  if (!S.A) return [];
+  const out = [];
+  Object.entries(S.A.notes).forEach(([id, m]) => { const e = S.d.events.find(x => x.id === id); if (!e || e.end < new Date(today() - 30 * 864e5)) return;
+    Object.entries(m).forEach(([name, r]) => { if (r.status !== 'Yes' && r.status && !r.excused) out.push({ e, name, r }); }); });
+  return out;
+}
+function triumGate(){
+  if (isAdmin()) return '';
+  return back('#/more', 'More') + `<h2>Trium sign-in</h2><p class="sub">For the president, music director and business manager.</p>
+    <div class="card"><form id="login"><label class="f" for="lgName" style="margin-top:0">Name</label><select id="lgName">${S.d.admins.map(n => `<option ${n === S.me ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <label class="f" for="lgPin">PIN</label><input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <button class="btn block" type="submit" style="margin-top:14px">Sign in</button></form>
+    <p class="muted" style="margin:12px 0 0">${S.source === 'demo' ? 'Demo PIN: ' + DEMO_PIN + '.' : 'PINs are in the hidden Admins tab of the Google Sheet.'}</p></div>`;
+}
+
+V.trium = () => {
+  const g = triumGate(); if (g) return g;
+  const pend = pendingExcuses().length, f = fineTable(), owed = f.reduce((s, x) => s + Math.max(0, x.balance), 0);
+  const nextPlan = upcoming().find(e => e.type === 'Rehearsal');
+  const tile = (href, ic, t, sub) => `<a class="tile" href="${href}"><span class="ic">${svg(ic, 18)}</span><b>${t}</b><span class="muted">${sub}</span></a>`;
+  return `<h2>Trium tools</h2><p class="sub">Signed in as <b>${esc(S.admin.name)}</b> · <button class="linkbtn" id="signout">Sign out</button></p>
+    <div class="grid2">
+      ${tile('#/trium-event/new', 'plus', 'Add event', 'Shows up on everyone\'s home screen')}
+      ${tile('#/trium-plan/' + ymd(today()), 'note', 'Daily plan', nextPlan ? 'Next rehearsal ' + md(nextPlan.date) : 'Post what you\'re doing')}
+      ${tile('#/trium-excuses', 'scale', 'Excuse review', pend ? pend + ' waiting' : 'All caught up')}
+      ${tile('#/trium-attend', 'clip', 'Attendance', 'Mark present, late, absent')}
+      ${tile('#/trium-fines', 'dollar', 'Fines', owed ? money(owed) + ' outstanding' : 'Nothing owed')}
+      ${tile('#/trium-feedback', 'chat', 'Feedback', S.A.feedback.length + ' anonymous message' + (S.A.feedback.length === 1 ? '' : 's'))}
+      ${tile('#/trium-checkins', 'user', 'Check-ins', (() => { const r = S.A.checkins.filter(c => c.date && (today() - c.date) / 864e5 <= 7); const low = r.filter(c => c.mood <= 2).length; return r.length + ' this week' + (low ? ' · ' + low + ' low' : ''); })())}
+      ${tile('#/trium-proof', 'mic', 'Practice proof', S.A.practice.filter(p => p.at && (today() - p.at) / 864e5 <= 7).length + ' this week')}
+      ${tile('#/exec', 'clip', 'Exec tasks', S.d.tasks.filter(t => !t.done).length + ' open')}
+      ${tile('#/solos', 'note', 'Solo auditions', 'Lyrics, YouTube, what you want')}
+      ${tile('#/trium-events', 'list', 'All events', 'Edit or delete')}
+    </div>
+    ${S.A.code ? `<div class="card" style="margin-top:12px"><div class="muted">Group code to share with members</div><div class="big" style="font-size:26px;margin-top:4px">${esc(S.A.code)}</div><div class="muted" style="margin-top:4px">Change it in the hidden Secrets tab of the sheet.</div></div>` : ''}
+    <p class="muted" style="margin-top:16px">Everything here also lives in the Google Sheet, so you can fix anything there too.</p>`;
+};
+
+V['trium-events'] = () => {
+  const g = triumGate(); if (g) return g;
+  return back('#/trium', 'Trium') + `<div class="row"><h2 class="grow">Events</h2><a class="btn sm" href="#/trium-event/new">${svg('plus', 16)} New</a></div>
+    <div class="list">${S.d.events.slice().reverse().map(e => `<a class="item" href="#/trium-event/${encodeURIComponent(e.id)}">${dateBlock(e)}<div class="grow"><div class="title">${esc(e.title)}</div><div class="muted">${esc(dateText(e))} · ${esc(timeText(e))}${e.end < today() ? ' · past' : ''}</div></div>${chev}</a>`).join('')}</div>`;
+};
+
+V['trium-event'] = id => {
+  const g = triumGate(); if (g) return g;
+  const e = id && id !== 'new' ? S.d.events.find(x => x.id === id) : null;
+  const v = e || { title:'', type:'Gig', date:null, start:'', endTime:'', location:'', attire:'', songs:'', notes:'' };
+  const types = ['Gig','Rehearsal','Travel','Social','Other'];
+  return back(e ? evHref(e) : '#/trium', e ? 'Event' : 'Trium') + `<h2>${e ? 'Edit event' : 'New event'}</h2>
+    <p class="sub">${e ? 'Changes show up for everyone right away.' : 'Once saved, it pops up on everyone\'s home screen asking for availability.'}</p>
+    <form class="card" id="evForm" data-id="${esc(e ? e.id : '')}">
+      <label class="f" for="evTitle" style="margin-top:0">Title</label><input type="text" id="evTitle" required maxlength="120" value="${esc(v.title)}" placeholder="e.g. Kesem charity gig">
+      <label class="f" for="evType">Type</label><select id="evType">${types.map(t => `<option ${t === v.type ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <div class="grid2"><div><label class="f" for="evDate">Date</label><input type="date" id="evDate" required value="${v.date ? ymd(v.date) : ''}"></div>
+        <div><label class="f" for="evEndDate">End date <span class="muted">(trips)</span></label><input type="date" id="evEndDate" value="${e && e.multi ? ymd(e.end) : ''}"></div></div>
+      <div class="grid2"><div><label class="f" for="evStart">Start</label><input type="time" id="evStart" value="${hhmm(v.start)}"></div>
+        <div><label class="f" for="evEnd">End</label><input type="time" id="evEnd" value="${hhmm(v.endTime)}"></div></div>
+      <label class="f" for="evLoc">Location</label><input type="text" id="evLoc" maxlength="120" value="${esc(v.location)}">
+      <label class="f" for="evAttire">Attire</label><select id="evAttire"><option value="">None</option>${S.d.attire.map(a => `<option ${lc(a.look) === lc(v.attire) ? 'selected' : ''}>${esc(a.look)}</option>`).join('')}</select>
+      <label class="f" for="evSongs">Songs</label><input type="text" id="evSongs" maxlength="300" value="${esc(v.songs)}" placeholder="e.g. Harvest Moon, Gravity">
+      <label class="f" for="evNotes">Notes</label><textarea id="evNotes" maxlength="500" style="min-height:80px">${esc(v.notes)}</textarea>
+      <button class="btn block" type="submit" style="margin-top:16px">${e ? 'Save changes' : 'Add to schedule'}</button>
+      ${e ? `<button class="btn danger block" type="button" id="evDel" style="margin-top:8px">${S.confirmDel === e.id ? 'Tap again to delete for everyone' : 'Delete event'}</button>` : ''}
+    </form>`;
+};
+
+V['trium-plan'] = key => {
+  const g = triumGate(); if (g) return g;
+  const date = parseDate(key) || today(), k = ymd(date);
+  if (!S.plan || S.plan.date !== k) S.plan = { date:k, items: planFor(date).map(a => ({ item:a.item, minutes:a.minutes || '', who:a.who, notes:a.notes })) };
+  if (!S.plan.items.length) S.plan.items.push({ item:'', minutes:'', who:'', notes:'' });
+  const ev = S.d.events.find(e => e.type === 'Rehearsal' && sameDay(e.date, date));
+  const total = S.plan.items.reduce((s, a) => s + (+a.minutes || 0), 0);
+  const quick = ['Warm-ups','Announcements','Break','Run the set','Sectionals','Learn new song'];
+  return back('#/trium', 'Trium') + `<h2>Daily plan</h2><p class="sub">Shows on everyone's home screen for that day. ${ev ? 'Rehearsal ' + esc(timeText(ev)) + '.' : 'No rehearsal on the schedule this day.'}</p>
+    <label class="f" for="planDate" style="margin-top:0">Day</label><input type="date" id="planDate" value="${k}">
+    <div class="wrap" style="margin:12px 0">${quick.map(q => `<button class="chip" data-quick="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>
+    <div class="list">${S.plan.items.map((a, i) => `<div class="prow">
+      <input type="text" aria-label="Item ${i + 1}" placeholder="What are we doing?" data-pi="${i}" data-pf="item" value="${esc(a.item)}">
+      <input type="number" aria-label="Minutes" placeholder="min" min="0" max="600" data-pi="${i}" data-pf="minutes" value="${esc(a.minutes)}">
+      <div class="grid2" style="grid-column:1/-1"><input type="text" aria-label="Who leads" placeholder="Who (optional)" data-pi="${i}" data-pf="who" value="${esc(a.who)}">
+      <input type="text" aria-label="Notes" placeholder="Notes (optional)" data-pi="${i}" data-pf="notes" value="${esc(a.notes)}"></div>
+      <div class="tools"><button class="btn ghost sm" data-pmove="${i}" data-dir="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${svg('up', 16)}</button><button class="btn ghost sm" data-pmove="${i}" data-dir="1" aria-label="Move down" ${i < S.plan.items.length - 1 ? '' : 'disabled'}>${svg('down', 16)}</button><span class="grow"></span><button class="btn ghost sm" data-pdel="${i}" aria-label="Remove">${svg('x', 16)}</button></div>
+    </div>`).join('')}</div>
+    <button class="btn ghost block" id="planAdd">${svg('plus', 16)} Add item</button>
+    <p class="muted" style="text-align:center" id="planTotal">${total} minutes total</p>
+    <button class="btn block" id="planSave">Post plan</button>`;
+};
+
+V['trium-excuses'] = () => {
+  const g = triumGate(); if (g) return g;
+  const all = [];
+  Object.entries(S.A.notes).forEach(([id, m]) => { const e = S.d.events.find(x => x.id === id); if (!e || e.end < new Date(today() - 30 * 864e5)) return;
+    Object.entries(m).forEach(([name, r]) => { if (r.status && r.status !== 'Yes') all.push({ e, name, r }); }); });
+  all.sort((a, b) => (!!a.r.excused - !!b.r.excused) || a.e.date - b.e.date);
+  const pend = all.filter(x => !x.r.excused).length;
+  let h = back('#/trium', 'Trium') + `<h2>Excuse review</h2><p class="sub">${pend} waiting · Maybe and No answers with their reasons. Bylaws: legitimate reasons, at least 24 hours' notice.</p>`;
+  if (!all.length) return h + `<div class="card empty">No Maybe or No answers right now.</div>`;
+  return h + all.map(({ e, name, r }) => {
+    const sub = parseStamp(r.updated), hrs = sub ? (eventStart(e) - sub) / 36e5 : null;
+    return `<div class="card"><div class="row" style="align-items:flex-start"><div class="grow"><div class="title">${esc(name)} <span class="tag ${lc(r.status)}">${esc(r.status)}</span></div>
+      <div class="muted"><a href="${evHref(e)}">${esc(e.title)}</a> · ${esc(dateText(e, true))}</div></div></div>
+      <p style="margin:10px 0">${r.note ? '“' + esc(r.note) + '”' : '<span class="muted">No reason given</span>'}</p>
+      <div class="wrap" style="margin-bottom:10px">${r.was === 'Yes' ? '<span class="tag maybe">Changed from Yes</span>' : ''}${hrs != null && hrs < 24 ? '<span class="tag no">Under 24h notice</span>' : ''}${sub ? `<span class="muted small">Sent ${md(sub)} ${fmtClock(sub.getHours() * 60 + sub.getMinutes())}</span>` : ''}</div>
+      <div class="seg" role="group" aria-label="Decision"><button class="present ${r.excused === 'Excused' ? 'on' : ''}" data-excuse="Excused" data-m="${esc(name)}" data-ev="${esc(e.id)}">Excused</button><button class="absent ${r.excused === 'Unexcused' ? 'on' : ''}" data-excuse="Unexcused" data-m="${esc(name)}" data-ev="${esc(e.id)}">Unexcused</button>${r.excused ? `<button data-excuse="" data-m="${esc(name)}" data-ev="${esc(e.id)}">Undo</button>` : ''}</div></div>`;
+  }).join('');
+};
+
+V['trium-attend'] = id => {
+  const g = triumGate(); if (g) return g;
+  const past = S.d.events.filter(e => e.date <= today()).slice().reverse();
+  if (!past.length) return back('#/trium', 'Trium') + `<h2>Attendance</h2><div class="card empty">No events have happened yet. Attendance opens on the day of an event.</div>`;
+  const e = S.d.events.find(x => x.id === id && x.date <= today()) || past[0];
+  const saved = S.A.att[e.id], notes = S.A.notes[e.id] || {};
+  if (!S.att[e.id]){
+    S.att[e.id] = {};
+    S.d.members.forEach(m => { const s = saved?.[m.name], n = notes[m.name];
+      S.att[e.id][m.name] = s ? { status:s.status, excused:s.excused, attire:s.attire, note:s.note } :
+        { status: n?.status === 'No' ? 'Absent' : 'Present', excused: n?.excused === 'Excused', attire:false, note:'' }; });
+  }
+  const D = S.att[e.id], gig = e.type === 'Gig';
+  const n = { Present:0, Late:0, Absent:0 }; Object.values(D).forEach(r => n[r.status]++);
+  return back('#/trium', 'Trium') + `<h2>Attendance</h2>
+    <select id="attPick" aria-label="Event">${past.slice(0, 40).map(x => `<option value="${esc(x.id)}" ${x.id === e.id ? 'selected' : ''}>${esc(x.title)} · ${md(x.date)}${S.A.att[x.id] ? ' ✓' : ''}</option>`).join('')}</select>
+    <p class="sub" style="margin-top:10px">${saved ? 'Saved. Edit and save again any time.' : 'Not saved yet.'} Excused is pre-filled from approved availability. ${n.Present} present · ${n.Late} late · ${n.Absent} absent</p>
+    <div class="list">${S.d.members.map(m => { const r = D[m.name], av = notes[m.name];
+      return `<div class="att"><div class="row" style="flex-wrap:wrap"><div class="grow"><div class="title">${esc(m.name)}</div>${av && av.status !== 'Yes' ? `<div class="muted">Said ${esc(av.status)}${av.excused ? ' · ' + esc(lc(av.excused)) : ''}${av.note ? ' – ' + esc(av.note) : ''}</div>` : ''}</div>
+        <div class="seg" role="group" aria-label="${esc(m.name)}">${['Present','Late','Absent'].map(s => `<button class="${lc(s)} ${r.status === s ? 'on' : ''}" data-att="${esc(m.name)}" data-s="${s}">${s}</button>`).join('')}</div></div>
+        ${r.status !== 'Present' || gig ? `<div class="wrap" style="margin-top:8px;gap:16px">${r.status !== 'Present' ? `<label class="toggle"><input type="checkbox" data-attx="${esc(m.name)}" ${r.excused ? 'checked' : ''}> Excused</label>` : ''}${gig ? `<label class="toggle"><input type="checkbox" data-atta="${esc(m.name)}" ${r.attire ? 'checked' : ''}> Wrong attire</label>` : ''}</div>` : ''}</div>`; }).join('')}</div>
+    <button class="btn block" id="attSave" data-ev="${esc(e.id)}">Save attendance</button>`;
+};
+
+function fineCfg(){
+  const st = S.d.st, n = (k, d) => { const v = parseFloat(st[k]); return isNaN(v) ? d : v; };
+  return { tR:n('fine: rehearsal tardy', 3), tG:n('fine: gig tardy', 5), mult:n('fine: no-show multiplier', 2), attire:n('fine: wrong attire', 5), free:n('free tardies', 1), start:parseDate(st['semester start']) };
+}
+function fineTable(){
+  if (!S.A) return [];
+  const c = fineCfg();
+  return S.d.members.map(m => {
+    const rows = [];
+    Object.entries(S.A.att).forEach(([id, list]) => { const r = list[m.name]; if (r && r.date && (!c.start || r.date >= c.start)) rows.push({ ...r, id }); });
+    rows.sort((a, b) => a.date - b.date);
+    let tard = 0, abs = 0; const items = [];
+    rows.forEach(r => {
+      const gig = r.type === 'Gig', base = gig ? c.tG : c.tR, what = r.event + ' (' + md(r.date) + ')';
+      if (r.status === 'Late' && !r.excused){ tard++; if (tard > c.free) items.push({ amt:base, why:'Unexcused tardy #' + tard, what }); }
+      if (r.status === 'Absent' && !r.excused){ abs++; items.push({ amt:base * c.mult, why:'Unexcused absence', what }); }
+      if (r.attire && gig) items.push({ amt:c.attire, why:'Wrong attire', what });
+    });
+    const owed = items.reduce((s, x) => s + x.amt, 0), pays = S.A.payments.filter(p => p.member === m.name), paid = pays.reduce((s, p) => s + p.amount, 0);
+    return { name:m.name, items, owed, paid, balance:owed - paid, tard, abs, pays };
+  });
+}
+
+V['trium-fines'] = name => {
+  const g = triumGate(); if (g) return g;
+  const t = fineTable(), c = fineCfg();
+  if (name){
+    const r = t.find(x => x.name === name);
+    if (!r) return back('#/trium-fines', 'Fines') + `<div class="card empty">Not found.</div>`;
+    return back('#/trium-fines', 'Fines') + `<h2>${esc(r.name)}</h2><p class="sub">${r.tard} unexcused tard${r.tard === 1 ? 'y' : 'ies'} · ${r.abs} unexcused absence${r.abs === 1 ? '' : 's'}</p>
+      ${r.abs >= 5 ? '<div class="notice warn">5 or more unexcused absences this semester: grounds for dismissal under the bylaws.</div>' : r.abs >= 3 ? '<div class="notice warn">3 or more unexcused absences: a meeting with the Trium is required.</div>' : ''}
+      <div class="card"><div class="row"><div class="grow muted">Balance</div><div class="big">${money(Math.max(0, r.balance))}</div></div><div class="muted">${money(r.owed)} in fines · ${money(r.paid)} paid</div></div>
+      <h3>Fines</h3><div class="list">${r.items.length ? r.items.map(x => `<div class="item static"><div class="grow"><div class="title">${esc(x.why)}</div><div class="muted">${esc(x.what)}</div></div><span class="money">${money(x.amt)}</span></div>`).join('') : '<div class="item static muted">No fines.</div>'}</div>
+      <h3>Payments</h3><div class="list">${r.pays.length ? r.pays.map(p => `<div class="item static"><div class="grow"><div class="title">${esc(p.date.slice(0, 10))}</div><div class="muted">${esc([p.note, p.by && 'by ' + p.by].filter(Boolean).join(' · '))}</div></div><span class="money">${money(p.amount)}</span></div>`).join('') : '<div class="item static muted">No payments yet.</div>'}</div>
+      <form class="card" id="payForm" data-m="${esc(r.name)}"><div class="title">Record a payment</div>
+        <div class="grid2"><div><label class="f" for="payAmt">Amount ($)</label><input type="number" id="payAmt" min="0.01" step="0.01" required value="${r.balance > 0 ? r.balance : ''}"></div>
+        <div><label class="f" for="payNote">Note</label><input type="text" id="payNote" maxlength="200" placeholder="Venmo"></div></div>
+        <button class="btn block" type="submit" style="margin-top:12px">Record payment</button></form>`;
+  }
+  const owed = t.reduce((s, x) => s + Math.max(0, x.balance), 0);
+  return back('#/trium', 'Trium') + `<h2>Fines</h2><p class="sub">${money(owed)} outstanding${c.start ? ' since ' + md(c.start) : ''}. Rules from the bylaws: first unexcused tardy free, then ${money(c.tR)} (rehearsal) or ${money(c.tG)} (gig); an unexcused absence is ${c.mult}× that; wrong attire at a gig is ${money(c.attire)}. Change amounts in the Settings tab.</p>
+    <div class="list">${t.sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name)).map(r => `<a class="item" href="#/trium-fines/${encodeURIComponent(r.name)}"><div class="grow"><div class="title">${esc(r.name)} ${r.abs >= 3 ? '<span class="tag no">' + r.abs + ' absences</span>' : ''}</div><div class="muted">${r.tard} tardy · ${r.abs} absent · ${money(r.paid)} paid</div></div><span class="money">${r.balance > 0 ? money(r.balance) : '–'}</span>${chev}</a>`).join('')}</div>`;
+};
+
+// ---------- calendar export
+function icsFor(e){
+  const x = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m), d8 = d => ymd(d).replace(/-/g, '');
+  const s = parseTime(e.start); let en = parseTime(e.endTime);
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//group-app//EN','BEGIN:VEVENT','UID:' + e.id + '-' + d8(e.date) + '@group-app',
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z', 'SUMMARY:' + x(S.d.short + ': ' + e.title)];
+  if (s == null){ const after = new Date(e.end); after.setDate(after.getDate() + 1); L.push('DTSTART;VALUE=DATE:' + d8(e.date), 'DTEND;VALUE=DATE:' + d8(after)); }
+  else { if (en == null || en <= s) en = s + 60; const t = m => pad(Math.floor(m / 60)) + pad(m % 60) + '00'; L.push('DTSTART:' + d8(e.date) + 'T' + t(s), 'DTEND:' + d8(e.date) + 'T' + t(en)); }
+  if (e.location) L.push('LOCATION:' + x(e.location));
+  const desc = [e.attire && 'Attire: ' + e.attire, e.songs && 'Songs: ' + e.songs, e.notes].filter(Boolean).join('\n');
+  if (desc) L.push('DESCRIPTION:' + x(desc));
+  L.push('END:VEVENT','END:VCALENDAR');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type:'text/calendar' }));
+  a.download = e.title.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') + '.ics';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// ---------- practice proof: recording + upload
+async function toggleRec(){
+  if (S.rec){ S.rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    const rec = new MediaRecorder(stream), chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); S.recBlob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); if (S.recUrl) URL.revokeObjectURL(S.recUrl); S.recUrl = URL.createObjectURL(S.recBlob); S.rec = null; render(); };
+    rec.start(); S.rec = rec; S.recBlob = null; render();
+  } catch { toast("Can't record here. Attach a voice memo file instead."); }
+}
+function shrinkImage(file){
+  return new Promise(res => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => res(b || file), 'image/jpeg', .82); };
+    img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+    img.src = url;
+  });
+}
+const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+async function sendProof(busy){
+  const kind = S.proofKind, file = $('#pfFile').files[0];
+  let blob = file || (kind === 'Voice memo' ? S.recBlob : null);
+  if (!blob){ toast(kind === 'Voice memo' ? 'Record or attach a voice memo first' : 'Choose a ' + (kind === 'Selfie' ? 'photo' : 'video') + ' first'); return; }
+  if (kind === 'Selfie' && /^image\//.test(blob.type) && !/gif/.test(blob.type)) blob = await shrinkImage(blob);
+  if (blob.size > 15 * 1024 * 1024){ toast('That file is over 15 MB. Try a shorter clip.'); return; }
+  const mime = blob.type || 'application/octet-stream';
+  const ext = (file && file.name.includes('.') ? file.name.split('.').pop() : (mime.split('/')[1] || 'bin').split(';')[0]).toLowerCase().replace('jpeg', 'jpg').replace('x-m4a', 'm4a').replace(/[^a-z0-9]/g, '').slice(0, 5);
+  busy(true);
+  const ok = await post('proof', { member:S.me, kind, song:$('#pfSong').value, note:$('#pfNote').value.trim(), mime, ext, data: await toB64(blob), _blob:blob });
+  if (ok){ const l = LS.get('myProof', []); l.push({ kind, song:$('#pfSong').value, at: md(today()) + ', ' + fmtClock(new Date().getHours() * 60 + new Date().getMinutes()) }); LS.set('myProof', l.slice(-20));
+    S.recBlob = null; toast('Sent to the Trium'); render(); }
+  else busy(false);
+}
+
+// ---------- render + routing
+function route(){ const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'home', arg: rest.length ? decodeURIComponent(rest.join('/')) : '' }; }
+function paintSync(){
+  const el = $('#sync');
+  el.textContent = { demo:'Demo', cache:'Offline copy', live: isAdmin() ? 'Trium' : 'Live' }[S.source] || '';
+  el.className = 'pill' + (S.source === 'demo' ? ' demo' : '');
+}
+function render(){
+  if (!S.d) return;
+  if (!S.code){ $('#gname').textContent = 'Sils'; $('#sync').textContent = ''; view().innerHTML = V.code(); view().dataset.route = 'code'; $('#tabs').innerHTML = ''; return; }
+  if (!S.d.members) return;
+  const { name, arg } = route();
+  document.title = S.d.short; $('#gname').textContent = S.d.short;
+  paintSync();
+  const fn = V[name] || V.home, cur = name + '/' + arg;
+  const y = view().dataset.route === cur ? scrollY : 0;
+  view().innerHTML = fn(arg); view().dataset.route = cur;
+  scrollTo(0, y);
+  const execTab = !isAdmin() && S.me && (isExec(S.me) || S.d.tasks.some(t => t.for === S.me));
+  const tabFor = { home:'home', schedule:'schedule', event:'schedule', avail:'avail', rehearsal:'rehearsal', exec: isAdmin() ? 'trium' : execTab ? 'exec' : 'more' }[name] || (name.startsWith('trium') ? 'trium' : 'more');
+  const nm = needsMe().length, pend = pendingExcuses().length;
+  const tabs = [['home','home','Home'],['schedule','cal','Schedule'],['avail','check','Available'],['rehearsal','note','Plan'],['more','more','More']];
+  if (isAdmin()) tabs.splice(4, 0, ['trium','key','Trium']);
+  else if (execTab) tabs.splice(4, 0, ['exec','clip','Exec']);
+  const mt = myOpenTasks().length;
+  $('#tabs').innerHTML = tabs.map(([r, ic, l]) => { const b = r === 'avail' ? nm : r === 'trium' ? pend : r === 'exec' ? mt : 0;
+    return `<a href="#/${r === 'home' ? '' : r}" class="${tabFor === r ? 'on' : ''}" ${tabFor === r ? 'aria-current="page"' : ''}>${svg(ic)}${l}${b ? `<span class="badge">${b}</span>` : ''}</a>`; }).join('');
+  if (S.reason){ const t = document.getElementById('rs-' + S.reason.id); if (t && document.activeElement !== t && S.reason.focus){ t.focus(); S.reason.focus = false; } }
+}
+
+async function sendAvail(id, status, note){
+  const ok = await post('availability', { member:S.me, eventId:id, status, note: note || '' });
+  if (ok){ if (status !== 'Yes'){ S.myNotes[id] = note; LS.set('myNotes', S.myNotes); } S.reason = null; toast(status === 'Yes' ? 'Saved: Yes' : 'Sent to the Trium'); }
+  render();
+}
+
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('button, [data-filter]'); if (!t || t.disabled) return;
+  const D = t.dataset;
+  if (D.st){ const id = t.closest('.seg').dataset.ev;
+    if (D.st === 'Yes'){ S.reason = null; t.disabled = true; return sendAvail(id, 'Yes', ''); }
+    S.reason = { id, status:D.st, focus:true }; return render(); }
+  if (D.editreason){ S.reason = { id:D.editreason, status:D.cur, focus:true }; return render(); }
+  if (D.sendreason){ const note = (document.getElementById('rs-' + D.sendreason)?.value || '').trim();
+    if (note.length < 2){ toast('Add a short reason first'); document.getElementById('rs-' + D.sendreason)?.focus(); return; }
+    t.disabled = true; t.textContent = 'Sending…'; return sendAvail(D.sendreason, S.reason.status, note); }
+  if ('cancelreason' in D){ S.reason = null; return render(); }
+  if (D.filter){ S.filter = D.filter; return render(); }
+  if (D.ics){ const e = S.d.events.find(x => x.id === D.ics); if (e) icsFor(e); return; }
+  if ('me' in D){ S.me = D.me; LS.set('me', S.me); toast(S.me ? 'Hi, ' + S.me + '!' : 'Name cleared'); location.hash = S.me ? '#/' : '#/more'; return render(); }
+  if (D.tog){ const P = S.planner, e = P.eventId, m = D.tog; P.over[e] ||= {};
+    const cur = t.getAttribute('aria-pressed') === 'true', a = (S.d.avail[e] || {})[m]?.status, base = a === 'Yes' || (P.maybe && a === 'Maybe');
+    if (!cur === base) delete P.over[e][m]; else P.over[e][m] = !cur; return render(); }
+  if (D.solo){ t.disabled = true; const note = $('#sn' + D.i)?.value || ''; if (await post('soloSignup', { name:S.me, song:D.solo, note })) toast("You're signed up"); return render(); }
+  if (D.mood){ S.mood = +D.mood; render(); document.getElementById('ciNote')?.focus(); return; }
+  if (D.kind){ S.proofKind = D.kind; return render(); }
+  if (D.execf){ S.execFilter = D.execf; return render(); }
+  if (D.fbf){ S.fbFilter = D.fbf; return render(); }
+  if (D.pwho !== undefined){ S.proofWho = S.proofWho === D.pwho ? '' : D.pwho; return render(); }
+  // trium
+  if (D.excuse !== undefined && D.m){ t.disabled = true; if (await post('excuse', { member:D.m, eventId:D.ev, excused:D.excuse })) toast(D.excuse ? 'Marked ' + lc(D.excuse) : 'Cleared'); return render(); }
+  if (D.att){ const e = $('#attSave').dataset.ev; S.att[e][D.att].status = D.s; if (D.s === 'Present') S.att[e][D.att].excused = false; return render(); }
+  if (D.quick){ S.plan.items = S.plan.items.filter(a => a.item || a.minutes); S.plan.items.push({ item:D.quick, minutes: D.quick === 'Break' ? 10 : D.quick === 'Warm-ups' ? 15 : '', who:'', notes:'' }); return render(); }
+  if (D.pmove){ const i = +D.pmove, j = i + +D.dir, it = S.plan.items; [it[i], it[j]] = [it[j], it[i]]; return render(); }
+  if (D.pdel){ S.plan.items.splice(+D.pdel, 1); return render(); }
+  switch (t.id){
+    case 'refresh': return load(true);
+    case 'ciSend': { t.disabled = true; const named = !!$('#ciName')?.checked, mood = S.mood;
+      if (await post('checkin', { mood, note:$('#ciNote')?.value.trim() || '', name: named ? S.me : '' })){
+        LS.set('checkedIn', ymd(today())); S.mood = 0;
+        if (mood <= 2) S.checkMsg = (named ? 'Someone from the Trium may reach out. ' : '') + "If you need to talk to someone now, UVA Counseling and Psychological Services (CAPS) has a 24/7 line: 434-243-5150.";
+        else toast('Thanks for checking in'); }
+      return render(); }
+    case 'checkOk': S.checkMsg = ''; return render();
+    case 'checkAgain': LS.del('checkedIn'); return render();
+    case 'recBtn': return toggleRec();
+    case 'tkDel': case 'soDel': { const isT = t.id === 'tkDel', id = (isT ? $('#taskForm') : $('#soloForm')).dataset.id;
+      if (S.confirmDel !== id){ S.confirmDel = id; return render(); }
+      S.confirmDel = ''; t.disabled = true; if (await post(isT ? 'deleteTask' : 'deleteSolo', { id })){ toast('Deleted'); location.hash = isT ? '#/exec' : '#/solos'; } return render(); }
+    case 'hideInstall': LS.set('hideInstall', true); return render();
+    case 'plReset': S.planner.over[S.planner.eventId] = {}; return render();
+    case 'another': S.sent = false; return render();
+    case 'signout': S.admin = null; S.A = null; LS.del('admin'); toast('Signed out'); location.hash = '#/'; return render();
+    case 'planAdd': S.plan.items.push({ item:'', minutes:'', who:'', notes:'' }); return render();
+    case 'planSave': { const date = S.plan.date, items = S.plan.items.filter(a => String(a.item).trim()); t.disabled = true; t.textContent = 'Posting…';
+      if (await post('saveAgenda', { date, items })){ toast(items.length ? 'Plan posted' : 'Plan cleared'); S.plan = null; location.hash = '#/rehearsal/' + parseDate(date).getTime(); }
+      return render(); }
+    case 'attSave': { const id = D.ev, rows = Object.entries(S.att[id]).map(([member, r]) => ({ member, ...r })); t.disabled = true; t.textContent = 'Saving…';
+      if (await post('attendance', { eventId:id, rows })){ toast('Attendance saved'); delete S.att[id]; } return render(); }
+    case 'evDel': { const id = $('#evForm').dataset.id; if (S.confirmDel !== id){ S.confirmDel = id; return render(); }
+      S.confirmDel = ''; t.disabled = true; if (await post('deleteEvent', { id })){ toast('Event deleted'); location.hash = '#/schedule'; } return render(); }
+    case 'allYes': { const pend = needsMe(); t.disabled = true; t.textContent = 'Saving…'; let n = 0;
+      for (const e of pend){ if (await post('availability', { member:S.me, eventId:e.id, status:'Yes', note:'' })) n++; else break; }
+      toast(n + ' marked Yes'); return render(); }
+  }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.dataset.pf && S.plan){ S.plan.items[+t.dataset.pi][t.dataset.pf] = t.value; const el = $('#planTotal'); if (el) el.textContent = S.plan.items.reduce((s, a) => s + (+a.minutes || 0), 0) + ' minutes total'; }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'rehPick') location.hash = '#/rehearsal/' + t.value;
+  else if (t.id === 'plPick') location.hash = '#/planner/' + encodeURIComponent(t.value);
+  else if (t.id === 'plMaybe'){ S.planner.maybe = t.checked; S.planner.over = {}; render(); }
+  else if (t.id === 'planDate' && t.value){ S.plan = null; location.hash = '#/trium-plan/' + t.value; }
+  else if (t.id === 'attPick') location.hash = '#/trium-attend/' + encodeURIComponent(t.value);
+  else if (t.dataset.taskdone){ if (!S.me){ toast('Choose your name first'); t.checked = !t.checked; return; }
+    post('taskDone', { id:t.dataset.taskdone, done:t.checked, member:S.me }).then(ok => { if (ok) toast(t.checked ? 'Nice, marked done' : 'Reopened'); render(); }); }
+  else if (t.dataset.attx){ const e = $('#attSave').dataset.ev; S.att[e][t.dataset.attx].excused = t.checked; }
+  else if (t.dataset.atta){ const e = $('#attSave').dataset.ev; S.att[e][t.dataset.atta].attire = t.checked; }
+});
+document.addEventListener('submit', async ev => {
+  const f = ev.target; ev.preventDefault();
+  const b = f.querySelector('button[type=submit]'), label = b?.textContent;
+  const busy = on => { if (b){ b.disabled = on; b.textContent = on ? 'Working…' : label; } };
+  if (f.id === 'fb'){ const msg = $('#fbMsg').value.trim(); if (!msg) return; busy(true);
+    if (await post('feedback', { topic:$('#fbTopic').value, to:$('#fbTo').value, message:msg })){ S.sent = true; render(); } else busy(false); }
+  if (f.id === 'login'){ const auth = { name:$('#lgName').value, pin:$('#lgPin').value.trim() }; busy(true);
+    if (await post('login', { auth })){ S.admin = auth; LS.set('admin', auth); await (API_URL ? load() : (S.A = processAdmin(S.araw), null)); toast('Welcome, ' + auth.name); render(); } else busy(false); }
+  if (f.id === 'evForm'){
+    const id = f.dataset.id, toAp = v => v ? fmtClock(parseTime(v)) : '';
+    const event = { id, title:$('#evTitle').value.trim(), type:$('#evType').value, date:$('#evDate').value, enddate:$('#evEndDate').value,
+      start:toAp($('#evStart').value), end:toAp($('#evEnd').value), location:$('#evLoc').value.trim(), attire:$('#evAttire').value, songs:$('#evSongs').value.trim(), notes:$('#evNotes').value.trim() };
+    if (!event.title || !event.date){ toast('Add a title and date'); return; }
+    if (event.enddate && event.enddate < event.date){ toast('End date is before the start date'); return; }
+    busy(true); const r = await post('saveEvent', { event });
+    if (r){ toast(id ? 'Event updated' : 'Added. Everyone will be asked for availability.'); location.hash = '#/event/' + encodeURIComponent(id || r.id); } else busy(false);
+  }
+  if (f.id === 'codeForm'){ const c = $('#codeIn').value.trim(); if (!c) return; S.code = c; S.codeErr = ''; LS.set('code', c); S.d = null; busy(true); return load(); }
+  if (f.id === 'meForm'){ busy(true);
+    const fields = { phone:$('#mePhone').value.trim(), email:$('#meEmail').value.trim(), uvaaddress:$('#meAddr').value.trim(), allergies:$('#meAll').value.trim(), birthday:$('#meBday').value.trim() };
+    if (await post('updateMe', { member:S.me, fields })){ toast('Saved'); location.hash = '#/member/' + encodeURIComponent(S.me); } else busy(false); }
+  if (f.id === 'taskForm'){ const id = f.dataset.id;
+    const task = { id, for:$('#tkFor').value, title:$('#tkTitle').value.trim(), due:$('#tkDue').value, details:$('#tkDetails').value.trim() };
+    if (!task.title) return; busy(true);
+    if (await post('saveTask', { task })){ toast(id ? 'Task saved' : 'Task added'); S.execFilter = 'Open'; location.hash = '#/exec'; } else busy(false); }
+  if (f.id === 'soloForm'){ const id = f.dataset.id, tm = $('#soTime').value;
+    const solo = { id, song:$('#soSong').value.trim(), artist:$('#soArtist').value.trim(), status:$('#soStatus').value, auditiondate:$('#soDate').value, time: tm ? fmtClock(parseTime(tm)) : '',
+      location:$('#soLoc').value.trim(), signupby:$('#soBy').value, youtube:$('#soYt').value.trim(), lookingfor:$('#soLook').value.trim(), prepare:$('#soPrep').value.trim(), lyrics:$('#soLyrics').value, notes:$('#soNotes').value.trim() };
+    if (!solo.song) return;
+    if (solo.youtube && !safeUrl(solo.youtube)){ toast('YouTube link should start with https://'); return; }
+    busy(true); if (await post('saveSolo', { solo })){ toast(id ? 'Audition updated' : 'Audition posted'); location.hash = '#/solos'; } else busy(false); }
+  if (f.id === 'proofForm') return sendProof(busy);
+  if (f.id === 'payForm'){ const amount = parseFloat($('#payAmt').value); if (!(amount > 0)) return; busy(true);
+    if (await post('payment', { member:f.dataset.m, amount, note:$('#payNote').value.trim() })){ toast('Payment recorded'); render(); } else busy(false); }
+});
+addEventListener('hashchange', () => { S.sent = false; S.reason = null; S.confirmDel = ''; render(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && API_URL && S.raw) load(); });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+load();
+}
+</script>
+</body>
+</html>
