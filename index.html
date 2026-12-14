@@ -130,6 +130,14 @@ textarea{min-height:110px;resize:vertical}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--line);display:inline-block}
 .dot.yes{background:var(--ok)}.dot.maybe{background:var(--warn)}.dot.no{background:var(--bad)}
 .att{padding:14px 16px;border-top:1px solid var(--line)}.att:first-child{border-top:0}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{position:relative;cursor:pointer}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick span{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-size:14px;background:var(--card)}
+.pick small{color:var(--muted);font-size:12px}
+.pick input:checked + span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pick input:checked + span small{color:inherit;opacity:.7}
+.pick input:focus-visible + span{outline:1.5px solid var(--ink);outline-offset:2px}
 .atable{width:100%;border-collapse:collapse;font-size:14px}
 .atable th{text-align:left;font-weight:400;font-style:italic;color:var(--muted);padding:10px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
 .atable td{padding:10px 5px;border-top:1px solid var(--line);vertical-align:middle}
@@ -549,7 +557,8 @@ const face = (n, sz) => `<svg viewBox="0 0 36 36" ${sz ? `width="${sz}" height="
 const memberOf = n => S.d.members.find(m => m.name === n);
 const yearLabel = y => /^new members?$/i.test(String(y || '').trim()) ? 'Homers' : y;
 const isExec = n => !!(memberOf(n)?.role);
-const tasksFor = n => S.d.tasks.filter(t => t.for === n || (lc(t.for) === 'all exec' && isExec(n)));
+const forList = t => lc(t.for) === 'all exec' ? ['All exec'] : String(t.for || '').split(',').map(x => x.trim()).filter(Boolean);
+const tasksFor = n => S.d.tasks.filter(t => forList(t).includes(n) || (lc(t.for) === 'all exec' && isExec(n)));
 const myOpenTasks = () => S.me ? tasksFor(S.me).filter(t => !t.done) : [];
 function taskRow(t){
   const over = t.due && !t.done && t.due < today();
@@ -711,18 +720,21 @@ V.exec = () => {
 V['trium-task'] = id => {
   const g = triumGate(); if (g) return g;
   const t = id && id !== 'new' ? S.d.tasks.find(x => x.id === id) : null, v = t || { for:'All exec', title:'', details:'', due:null };
-  const execs = S.d.members.filter(m => m.role), others = S.d.members.filter(m => !m.role);
+  const execs = S.d.members.filter(m => m.role), others = S.d.members.filter(m => !m.role), chosen = forList(v);
   return back('#/exec', 'Exec tasks') + `<h2>${t ? 'Edit task' : 'New task'}</h2>
     <form class="card" id="taskForm" data-id="${esc(t ? t.id : '')}">
-      <label class="f" for="tkFor" style="margin-top:0">For</label><select id="tkFor"><option ${v.for === 'All exec' ? 'selected' : ''}>All exec</option>
-        ${execs.length ? `<optgroup label="Exec">${execs.map(m => `<option value="${esc(m.name)}" ${v.for === m.name ? 'selected' : ''}>${esc(m.name)} (${esc(m.role)})</option>`).join('')}</optgroup>` : ''}
-        <optgroup label="Members">${others.map(m => `<option ${v.for === m.name ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup></select>
+      <div class="f" style="margin-top:0">For <span class="muted">(pick one or more)</span></div>
+      <div class="picks" role="group" aria-label="Who this task is for">
+        <label class="pick"><input type="checkbox" name="tkFor" value="All exec" ${chosen.includes('All exec') ? 'checked' : ''}><span>All exec</span></label>
+        ${execs.map(m => `<label class="pick"><input type="checkbox" name="tkFor" value="${esc(m.name)}" ${chosen.includes(m.name) ? 'checked' : ''}><span>${esc(m.name)} <small>${esc(m.role)}</small></span></label>`).join('')}
+      </div>
+      ${others.length ? `<details style="margin-top:8px" ${others.some(m => chosen.includes(m.name)) ? 'open' : ''}><summary class="muted small" style="cursor:pointer">Other members</summary><div class="picks" style="margin-top:8px">${others.map(m => `<label class="pick"><input type="checkbox" name="tkFor" value="${esc(m.name)}" ${chosen.includes(m.name) ? 'checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></details>` : ''}
       <label class="f" for="tkTitle">Task or reminder</label><input type="text" id="tkTitle" maxlength="160" required value="${esc(v.title)}" placeholder="e.g. Post concert flyer on Instagram">
       <label class="f" for="tkDue">Due <span class="muted">(optional)</span></label><input type="date" id="tkDue" value="${v.due ? ymd(v.due) : ''}">
       <label class="f" for="tkDetails">Details <span class="muted">(optional)</span></label><textarea id="tkDetails" maxlength="1000" style="min-height:80px">${esc(v.details)}</textarea>
       <button class="btn block" type="submit" style="margin-top:14px">${t ? 'Save' : 'Add task'}</button>
       ${t ? `<button class="btn danger block" type="button" id="tkDel" style="margin-top:8px">${S.confirmDel === t.id ? 'Tap again to delete' : 'Delete task'}</button>` : ''}</form>
-    <p class="muted">Anyone in the group can see exec tasks; the person it's for can tick it off.</p>`;
+    <p class="muted">Anyone in the group can see exec tasks. Anyone it's for can tick it off, and that marks it done for everyone on it.</p>`;
 };
 V['trium-solo'] = id => {
   const g = triumGate(); if (g) return g;
@@ -1296,11 +1308,11 @@ function render(){
   const y = view().dataset.route === cur ? scrollY : 0;
   let html = fn(arg);
   const tops = ['home', 'schedule', 'avail', 'more'];
-  if (isAdmin()) tops.push('trium'); else if (S.me && (isExec(S.me) || S.d.tasks.some(t => t.for === S.me))) tops.push('exec');
+  if (isAdmin()) tops.push('trium'); else if (S.me && (isExec(S.me) || S.d.tasks.some(t => forList(t).includes(S.me)))) tops.push('exec');
   if (!tops.includes(name) && !html.includes('class="back"')) html = back('#/', 'Home') + html;
   view().innerHTML = html; view().dataset.route = cur;
   scrollTo(0, y);
-  const execTab = !isAdmin() && S.me && (isExec(S.me) || S.d.tasks.some(t => t.for === S.me));
+  const execTab = !isAdmin() && S.me && (isExec(S.me) || S.d.tasks.some(t => forList(t).includes(S.me)));
   const tabFor = { home:'home', schedule:'schedule', event:'schedule', avail:'avail', rehearsal:'home', exec: isAdmin() ? 'trium' : execTab ? 'exec' : 'more' }[name] || (name.startsWith('trium') ? 'trium' : 'more');
   const nm = needsMe().length, pend = pendingExcuses().length;
   const tabs = [['home','home','Home'],['schedule','cal','Schedule'],['avail','check','Available'],['more','more','More']];
@@ -1400,6 +1412,11 @@ document.addEventListener('change', ev => {
   else if (t.id === 'attPick') location.hash = '#/trium-attend/' + encodeURIComponent(t.value);
   else if (t.dataset.taskdone){ if (!S.me){ toast('Choose your name first'); t.checked = !t.checked; return; }
     post('taskDone', { id:t.dataset.taskdone, done:t.checked, member:S.me }).then(ok => { if (ok) toast(t.checked ? 'Nice, marked done' : 'Reopened'); render(); }); }
+  else if (t.name === 'tkFor'){
+    const boxes = [...document.querySelectorAll('input[name=tkFor]')];
+    if (t.value === 'All exec' && t.checked) boxes.forEach(b => { if (b !== t) b.checked = false; });
+    else if (t.checked) boxes.forEach(b => { if (b.value === 'All exec') b.checked = false; });
+  }
   else if (t.dataset.attx){ const e = $('#attSave').dataset.ev; S.att[e][t.dataset.attx].excused = t.checked; }
   else if (t.dataset.atta){ const e = $('#attSave').dataset.ev; S.att[e][t.dataset.atta].attire = t.checked; }
 });
@@ -1425,7 +1442,11 @@ document.addEventListener('submit', async ev => {
     const fields = { phone:$('#mePhone').value.trim(), email:$('#meEmail').value.trim(), uvaaddress:$('#meAddr').value.trim(), allergies:$('#meAll').value.trim(), birthday:$('#meBday').value.trim() };
     if (await post('updateMe', { member:S.me, fields })){ toast('Saved'); location.hash = '#/member/' + encodeURIComponent(S.me); } else busy(false); }
   if (f.id === 'taskForm'){ const id = f.dataset.id;
-    const task = { id, for:$('#tkFor').value, title:$('#tkTitle').value.trim(), due:$('#tkDue').value, details:$('#tkDetails').value.trim() };
+    const picked = [...f.querySelectorAll('input[name=tkFor]:checked')].map(x => x.value);
+    if (!picked.length){ toast('Pick who this task is for'); return; }
+    const forTxt = picked.includes('All exec') ? 'All exec' : picked.join(', ');
+    if (forTxt.length > 60){ toast('Too many names for one task. Use All exec or split it into two tasks.'); return; }
+    const task = { id, for:forTxt, title:$('#tkTitle').value.trim(), due:$('#tkDue').value, details:$('#tkDetails').value.trim() };
     if (!task.title) return; busy(true);
     if (await post('saveTask', { task })){ toast(id ? 'Task saved' : 'Task added'); S.execFilter = 'Open'; location.hash = '#/exec'; } else busy(false); }
   if (f.id === 'soloForm'){ const id = f.dataset.id;

@@ -1,5 +1,5 @@
 // Offline support: keeps the app shell cached. Bump VERSION whenever you upload a new index.html.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/emblem.png', './icons/wordmark.png'];
 
 self.addEventListener('install', e => {
