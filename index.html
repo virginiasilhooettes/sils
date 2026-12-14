@@ -840,7 +840,7 @@ V.event = id => {
     <div class="wrap" style="margin-top:14px">
       <button class="btn ghost sm" data-ics="${esc(e.id)}">${svg('cal', 16)} Add to calendar</button>
       ${hasPlan ? `<a class="btn ghost sm" href="#/rehearsal/${e.date.getTime()}">${svg('note', 16)} Plan</a>` : ''}
-      ${e.type === 'Gig' ? `<a class="btn ghost sm" href="#/planner/${encodeURIComponent(e.id)}">${svg('grid', 16)} Can we do it?</a>` : ''}
+      ${e.type === 'Gig' && isAdmin() ? `<a class="btn ghost sm" href="#/planner/${encodeURIComponent(e.id)}">${svg('grid', 16)} Gig planner</a>` : ''}
     </div>
     ${isAdmin() ? `<div class="wrap" style="margin-top:8px"><a class="btn sm" href="#/trium-event/${encodeURIComponent(e.id)}">Edit event</a><a class="btn sm" href="#/trium-attend/${encodeURIComponent(e.id)}">Attendance</a></div>` : ''}</div>`;
   if (e.end >= today()){
@@ -889,7 +889,6 @@ V.more = () => {
     ${link('#/attire', 'shirt', 'Attire guide', 'What to wear for each look')}
     ${link('#/solos', 'mic', 'Solo auditions', 'Upcoming auditions')}
     ${link('#/feedback', 'chat', 'Anonymous feedback', 'No names attached')}
-    ${link('#/planner', 'grid', 'Gig planner', "Which songs work with who's free")}
     ${link('#/roster', 'people', 'Roster', 'Numbers, emails, addresses, birthdays')}
     ${link('#/proof', 'mic', 'Practice proof', 'Send a voice memo or selfie')}
     ${link('#/exec', 'clip', 'Exec tasks', S.d.tasks.filter(t => !t.done).length + ' open')}
@@ -930,10 +929,11 @@ V.me = () => back('#/more', 'Back') + `<h2>Who are you?</h2><p class="sub">Only 
   ${S.me ? '<button class="btn ghost block" data-me="">Clear my name</button>' : ''}`;
 
 V.planner = id => {
+  const g = triumGate(); if (g) return g;
   const gigs = upcoming().filter(e => e.type === 'Gig'), others = upcoming().filter(e => e.type !== 'Gig'), P = S.planner;
   if (id) P.eventId = id;
   if (!P.eventId || !S.d.events.some(e => e.id === P.eventId)) P.eventId = (gigs[0] || others[0])?.id || '';
-  let h = back('#/more', 'More') + `<h2>Gig planner</h2><p class="sub">Which songs can we do with the people who said yes? Each song needs its solo, perc and every part covered, with no one doubled up.</p>`;
+  let h = back('#/trium', 'Trium') + `<h2>Gig planner</h2><p class="sub">Which songs can we do with the people who said yes? Each song needs its solo, perc and every part covered, with no one doubled up.</p>`;
   if (!P.eventId) return h + `<div class="card empty">No upcoming events.</div>`;
   if (!S.d.songs.length) return h + `<div class="card empty">Add songs and part assignments in the Songs tab of the sheet.</div>`;
   const e = S.d.events.find(x => x.id === P.eventId), a = S.d.avail[e.id] || {}, over = P.over[e.id] || {};
@@ -992,6 +992,7 @@ V.trium = () => {
     <div class="grid2">
       ${tile('#/trium-event/new', 'plus', 'Add event', 'Shows up on everyone\'s home screen')}
       ${tile('#/trium-plan/' + ymd(today()), 'note', 'Daily plan', nextPlan ? 'Next rehearsal ' + md(nextPlan.date) : 'Post what you\'re doing')}
+      ${tile('#/planner', 'grid', 'Gig planner', 'Which songs work with who\'s free')}
       ${tile('#/trium-excuses', 'scale', 'Excuse review', pend ? pend + ' waiting' : 'All caught up')}
       ${tile('#/trium-attend', 'clip', 'Attendance', 'Mark present, late, absent')}
       ${tile('#/trium-fines', 'dollar', 'Fines', owed ? money(owed) + ' outstanding' : 'Nothing owed')}
@@ -1333,7 +1334,7 @@ function render(){
   view().innerHTML = html; view().dataset.route = cur;
   scrollTo(0, y);
   const execTab = !isAdmin() && S.me && (isExec(S.me) || S.d.tasks.some(t => forList(t).includes(S.me)));
-  const tabFor = { home:'home', schedule:'schedule', event:'schedule', avail:'avail', rehearsal:'home', exec: isAdmin() ? 'trium' : execTab ? 'exec' : 'more' }[name] || (name.startsWith('trium') ? 'trium' : 'more');
+  const tabFor = { home:'home', schedule:'schedule', event:'schedule', avail:'avail', rehearsal:'home', exec: isAdmin() ? 'trium' : execTab ? 'exec' : 'more' }[name] || (name.startsWith('trium') || name === 'planner' ? 'trium' : 'more');
   const nm = needsMe().length, pend = pendingExcuses().length;
   const tabs = [['home','home','Home'],['schedule','cal','Schedule'],['avail','check','Available'],['more','more','More']];
   if (isAdmin()) tabs.splice(3, 0, ['trium','key','Trium']);
