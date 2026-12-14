@@ -1,6 +1,6 @@
 // Offline support and instant start. Bump VERSION whenever you upload a new index.html.
 // The app opens straight from the phone's saved copy, then quietly fetches the newest version for next time.
-const VERSION = 'v15';
+const VERSION = 'v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/emblem.png', './icons/wordmark.png'];
 
 self.addEventListener('install', e => {

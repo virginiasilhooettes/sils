@@ -534,7 +534,7 @@ function eventRow(e){
   const r = S.me ? myRow(e.id) : null;
   return `<a class="item ev ${typeClass(e.type)}" href="${evHref(e)}">${dateBlock(e)}
     <div class="grow"><div class="tkind">${esc(e.type)}</div><div class="title">${esc(e.title)} ${isNew(e) ? '<span class="tag new">New</span>' : ''}</div><div class="muted">${esc(dateText(e))} · ${esc(timeText(e))}${e.location ? ' · ' + esc(e.location) : ''}</div>
-    ${r ? `<div style="margin-top:5px">${statusTag(r.status, r.excused)}</div>` : ''}</div>${chev}</a>`;
+    ${r ? `<div style="margin-top:5px">${statusTag(r.status, isAdmin() ? (S.A.notes[e.id] || {})[S.me]?.excused : '')}</div>` : ''}</div>${chev}</a>`;
 }
 function counts(id){
   const a = S.d.avail[id] || {}, c = { Yes:0, Maybe:0, No:0 };
@@ -548,7 +548,8 @@ function availUI(e){
   let h = `<div class="seg" role="group" aria-label="Can you make it?" data-ev="${esc(e.id)}">${['Yes','Maybe','No'].map(s => `<button type="button" class="${lc(s)} ${sel === s ? 'on' : ''}" data-st="${s}" aria-pressed="${sel === s}">${s}</button>`).join('')}</div>`;
   if (!open && st && st !== 'Yes'){
     const n = myNote(e.id);
-    h += `<div class="muted" style="margin-top:8px">${r.excused === 'Excused' ? '<span class="tag excused">Excused</span>' : r.excused === 'Unexcused' ? '<span class="tag unexcused">Unexcused</span>' : '<span class="tag pending">Waiting for the Trium</span>'}
+    const dec = isAdmin() ? ((S.A.notes[e.id] || {})[S.me]?.excused || '') : '';
+    h += `<div class="muted" style="margin-top:8px">${dec === 'Excused' ? '<span class="tag excused">Excused</span>' : dec === 'Unexcused' ? '<span class="tag unexcused">Unexcused</span>' : '<span class="tag">Sent to the Trium</span>'}
       ${n ? ' “' + esc(n) + '”' : ''} <button class="linkbtn" data-editreason="${esc(e.id)}" data-cur="${esc(st)}">Edit reason</button></div>`;
   }
   if (open){
@@ -847,7 +848,7 @@ V.event = id => {
     h += `<h3>Your availability</h3>` + (S.me ? `<div class="card">${availUI(e)}</div>` : needMeCard());
   }
   h += `<h3>Who's coming</h3><div class="card"><div class="wrap" style="margin-bottom:6px"><span class="tag yes">${c.Yes} yes</span><span class="tag maybe">${c.Maybe} maybe</span><span class="tag no">${c.No} no</span><span class="tag">${c.none} no reply</span></div>
-    ${[['Yes','Coming'],['Maybe','Maybe'],['No',"Can't come"],['','No reply yet']].map(([st, l]) => { const g = group(st); return g.length ? `<div style="margin-top:10px"><div class="muted">${l}</div><div>${g.map(m => { const r = a[m.name]; const n = notes[m.name]?.note; return esc(m.name) + (r?.excused ? ` <span class="muted">(${esc(lc(r.excused))})</span>` : '') + (isAdmin() && n ? ` <span class="muted">– ${esc(n)}</span>` : ''); }).join(isAdmin() ? '<br>' : ', ')}</div></div>` : ''; }).join('')}
+    ${[['Yes','Coming'],['Maybe','Maybe'],['No',"Can't come"],['','No reply yet']].map(([st, l]) => { const g = group(st); return g.length ? `<div style="margin-top:10px"><div class="muted">${l}</div><div>${g.map(m => { const r = a[m.name]; const n = notes[m.name]?.note; const ex = isAdmin() ? notes[m.name]?.excused : ''; return esc(m.name) + (ex ? ` <span class="muted">(${esc(lc(ex))})</span>` : '') + (isAdmin() && n ? ` <span class="muted">– ${esc(n)}</span>` : ''); }).join(isAdmin() ? '<br>' : ', ')}</div></div>` : ''; }).join('')}
     ${!isAdmin() ? '<p class="muted" style="margin:12px 0 0">Reasons are only visible to the Trium.</p>' : ''}</div>`;
   return h;
 };
@@ -1336,7 +1337,7 @@ function render(){
   const execTab = !isAdmin() && S.me && (isExec(S.me) || S.d.tasks.some(t => forList(t).includes(S.me)));
   const tabFor = { home:'home', schedule:'schedule', event:'schedule', avail:'avail', rehearsal:'home', exec: isAdmin() ? 'trium' : execTab ? 'exec' : 'more' }[name] || (name.startsWith('trium') || name === 'planner' ? 'trium' : 'more');
   const nm = needsMe().length, pend = pendingExcuses().length;
-  const tabs = [['home','home','Home'],['schedule','cal','Schedule'],['avail','check','Available'],['more','more','More']];
+  const tabs = [['home','home','Home'],['schedule','cal','Schedule'],['avail','check','Availability'],['more','more','More']];
   if (isAdmin()) tabs.splice(3, 0, ['trium','key','Trium']);
   else if (execTab) tabs.splice(3, 0, ['exec','clip','Exec']);
   const mt = myOpenTasks().length;
