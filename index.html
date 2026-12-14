@@ -349,31 +349,50 @@ async function load(force){
     return render();
   }
   if (!S.raw){ const c = LS.get('cache', null); if (c){ S.raw = c.raw; S.d = processData(c.raw); S.source = 'cache'; S.updated = c.at; render(); } }
+  if (S.loading) return S.loading;           // one refresh at a time
+  S.loading = (async () => {
   btn.classList.add('spin');
   try {
-    const res = await fetch(API_URL + (API_URL.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(S.code) + '&t=' + Date.now());
+    const adminP = S.admin ? loadAdmin(true) : null;   // Trium data comes down at the same time, not after
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+    const res = await fetch(API_URL + (API_URL.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(S.code) + '&t=' + Date.now(), { signal: ctl.signal });
+    clearTimeout(timer);
     const raw = await res.json();
     if (!raw.ok && raw.error === 'code'){ S.code = ''; S.codeErr = "That code didn't work. Ask the Trium for the current one."; LS.del('code'); LS.del('cache'); S.raw = null; S.d = { short:'Sils' }; btn.classList.remove('spin'); return render(); }
     if (!raw.ok) throw new Error(raw.error || 'Bad response');
     LS.set('cache', { raw, at:raw.updated });
-    S.raw = raw; S.d = processData(raw); S.source = 'live'; S.updated = raw.updated;
+    S.raw = raw; S.d = processData(raw); S.source = 'live'; S.updated = raw.updated; S.lastLoad = Date.now();
     if (S.me && !S.d.members.some(m => m.name === S.me)) S.me = '';
-    if (S.admin) await loadAdmin();
+    if (adminP){ const a = await adminP; if (a) { S.araw = a; S.A = processAdmin(a); } }
     if (force) toast('Up to date');
   } catch (e){
     if (!S.raw){ $('#view').innerHTML = `<div class="card empty">Couldn't reach the group's sheet. Check your connection and tap refresh.</div>`; return; }
-    S.source = 'cache'; toast('Offline: showing the last copy');
-  } finally { btn.classList.remove('spin'); }
+    S.source = 'cache'; if (force) toast('Offline: showing the last copy');
+  } finally { btn.classList.remove('spin'); S.loading = null; }
+  safeRender();
+  })();
+  return S.loading;
+}
+// Redraw unless someone is typing; then wait until they leave the field so nothing they typed is lost.
+function safeRender(){
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){
+    if (!S.waitRender){ S.waitRender = true; document.addEventListener('focusout', function later(){ setTimeout(() => {
+      const b = document.activeElement; if (b && b.closest && b.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName)) return;
+      document.removeEventListener('focusout', later); S.waitRender = false; render(); }, 250); }); }
+    return;
+  }
   render();
 }
-async function loadAdmin(){
+async function loadAdmin(returnOnly){
   if (!API_URL){ S.A = S.admin ? processAdmin(S.araw) : null; return; }
   try {
     const res = await fetch(API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ action:'adminData', auth:S.admin }) });
     const j = await res.json();
-    if (!j.ok){ if (/PIN/.test(j.error || '')){ S.admin = null; LS.del('admin'); toast('Trium sign-in expired'); } return; }
-    S.araw = j; S.A = processAdmin(j);
-  } catch {}
+    if (!j.ok){ if (/PIN/.test(j.error || '')){ S.admin = null; S.A = null; LS.del('admin'); toast('Trium sign-in expired'); } return null; }
+    if (returnOnly) return j;
+    S.araw = j; S.A = processAdmin(j); return j;
+  } catch { return null; }
 }
 
 // Apply a write to local copies (demo mode, and instant feedback when live).
@@ -455,7 +474,12 @@ async function post(action, p){
     if (!j.ok && j.error === 'code'){ S.code = ''; LS.del('code'); render(); throw new Error('the group code changed'); }
     if (!j.ok) throw new Error(j.error);
     if (action === 'login') return true;
-    if (trium){ await load(); }
+    if (trium){
+      if (j.id) p._newId = j.id;
+      else if ((action === 'saveTask' && !p.task.id) || (action === 'saveSong' && !p.song.id) || (action === 'saveLook' && !p.look.id)) p._newId = 'tmp' + Date.now();
+      applyLocal(S.raw, S.araw, action, p); S.d = processData(S.raw); if (S.A) S.A = processAdmin(S.araw);
+      setTimeout(() => load(), 400);   // quiet background refresh picks up anything the Sheet changed
+    }
     else { applyLocal(S.raw, S.araw, action, p); S.d = processData(S.raw); if (S.A) S.A = processAdmin(S.araw); LS.set('cache', { raw:S.raw, at:S.updated }); }
     return j.id ? { id:j.id } : true;
   } catch (e){ toast("Didn't save: " + (e.message || 'no connection')); return false; }
@@ -542,9 +566,8 @@ function needMeCard(){
 function planFor(date){ return S.d.agenda.filter(a => sameDay(a.date, date)).sort((a, b) => a.order - b.order); }
 function planList(date, items, limit){
   const ev = S.d.events.find(e => e.type === 'Rehearsal' && sameDay(e.date, date));
-  let t = ev ? parseTime(ev.start) : null;
-  const rows = items.map(a => { const r = `<div class="item static"><div class="clock">${t != null ? fmtClock(t) : ''}</div><div class="grow"><div class="title">${esc(a.item)}</div>${a.who || a.notes ? `<div class="muted">${[a.who, a.notes].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div><span class="muted">${a.minutes ? a.minutes + ' min' : ''}</span></div>`; if (t != null) t += a.minutes; return r; });
-  return { html: rows.slice(0, limit || rows.length).join(''), end: t, ev };
+  const rows = items.map((a, i) => `<div class="item static"><div class="clock" style="width:20px">${i + 1}.</div><div class="grow"><div class="title">${esc(a.item)}</div>${a.who || a.notes ? `<div class="muted">${[a.who, a.notes].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div></div>`);
+  return { html: rows.slice(0, limit || rows.length).join(''), ev };
 }
 
 // ---------- views
@@ -606,7 +629,7 @@ V.home = () => {
   const planDates = [...new Set(d.agenda.map(a => a.date.getTime()))].filter(t => t >= today().getTime()).sort((a, b) => a - b);
   if (planDates.length){
     const pd = new Date(planDates[0]), items = planFor(pd), isToday = sameDay(pd, today()), p = planList(pd, items, 6);
-    h += `<h3>${isToday ? "Today's plan" : 'Plan for ' + DAYS[pd.getDay()] + ', ' + md(pd)}${p.ev ? ' · ' + esc(timeText(p.ev)) : ''}</h3>
+    h += `<h3>${isToday ? "Today's plan" : 'Plan for ' + DAYS[pd.getDay()] + ', ' + md(pd)}</h3>
       <a class="list" href="#/rehearsal/${pd.getTime()}" style="display:block;text-decoration:none;color:inherit">${p.html}${items.length > 6 ? `<div class="item"><div class="grow muted">+${items.length - 6} more</div>${chev}</div>` : ''}</a>`;
   }
   if (!S.me) h += needMeCard();
@@ -851,8 +874,8 @@ V.rehearsal = key => {
   if (!target || isNaN(target)) target = future.length ? new Date(future[0]) : (upcoming().find(e => e.type === 'Rehearsal')?.date || null);
   let h = back('#/', 'Home') + `<div class="row"><h2 class="grow">Rehearsal plan</h2>${isAdmin() && target ? `<a class="btn sm" href="#/trium-plan/${ymd(target)}">Edit</a>` : ''}</div>`;
   if (!target) return h + `<div class="card empty">No rehearsals scheduled.</div>`;
-  const items = planFor(target), p = planList(target, items), total = items.reduce((s, a) => s + a.minutes, 0);
-  h += `<p class="sub">${DAYS[target.getDay()]}, ${md(target)}${p.ev ? ' · ' + esc(timeText(p.ev)) + (p.ev.location ? ' · ' + esc(p.ev.location) : '') : ''}</p>`;
+  const items = planFor(target), p = planList(target, items);
+  h += `<p class="sub">${DAYS[target.getDay()]}, ${md(target)}${p.ev && p.ev.location ? ' · ' + esc(p.ev.location) : ''}</p>`;
   if (dates.length > 1) h += `<select id="rehPick" aria-label="Pick a day" style="margin-bottom:12px">${dates.map(t => { const d = new Date(t); return `<option value="${t}" ${t === target.getTime() ? 'selected' : ''}>${DOW[d.getDay()]} ${md(d)}${sameDay(d, today()) ? ' (today)' : ''}</option>`; }).join('')}</select>`;
   if (p.ev?.notes) h += `<div class="notice">${esc(p.ev.notes)}</div>`;
   if (!items.length) return h + `<div class="card empty">${esc(S.d.md || 'The music director')} hasn't posted this plan yet.</div>`;
@@ -1019,20 +1042,17 @@ V['trium-plan'] = key => {
   if (!S.plan || S.plan.date !== k) S.plan = { date:k, items: planFor(date).map(a => ({ item:a.item, minutes:a.minutes || '', who:a.who, notes:a.notes })) };
   if (!S.plan.items.length) S.plan.items.push({ item:'', minutes:'', who:'', notes:'' });
   const ev = S.d.events.find(e => e.type === 'Rehearsal' && sameDay(e.date, date));
-  const total = S.plan.items.reduce((s, a) => s + (+a.minutes || 0), 0);
   const quick = ['Warm-ups','Announcements','Break','Run the set','Sectionals','Learn new song'];
-  return back('#/trium', 'Trium') + `<h2>Daily plan</h2><p class="sub">Shows on everyone's home screen for that day. ${ev ? 'Rehearsal ' + esc(timeText(ev)) + '.' : 'No rehearsal on the schedule this day.'}</p>
+  return back('#/trium', 'Trium') + `<h2>Daily plan</h2><p class="sub">Shows on everyone's home screen for that day.${ev ? '' : ' There\'s no rehearsal on the schedule this day.'}</p>
     <label class="f" for="planDate" style="margin-top:0">Day</label><input type="date" id="planDate" value="${k}">
     <div class="wrap" style="margin:12px 0">${quick.map(q => `<button class="chip" data-quick="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>
     <div class="list">${S.plan.items.map((a, i) => `<div class="prow">
-      <input type="text" aria-label="Item ${i + 1}" placeholder="What are we doing?" data-pi="${i}" data-pf="item" value="${esc(a.item)}">
-      <input type="number" aria-label="Minutes" placeholder="min" min="0" max="600" data-pi="${i}" data-pf="minutes" value="${esc(a.minutes)}">
+      <input type="text" aria-label="Item ${i + 1}" placeholder="What are we doing?" data-pi="${i}" data-pf="item" value="${esc(a.item)}" style="grid-column:1/-1">
       <div class="grid2" style="grid-column:1/-1"><input type="text" aria-label="Who leads" placeholder="Who (optional)" data-pi="${i}" data-pf="who" value="${esc(a.who)}">
       <input type="text" aria-label="Notes" placeholder="Notes (optional)" data-pi="${i}" data-pf="notes" value="${esc(a.notes)}"></div>
       <div class="tools"><button class="btn ghost sm" data-pmove="${i}" data-dir="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${svg('up', 16)}</button><button class="btn ghost sm" data-pmove="${i}" data-dir="1" aria-label="Move down" ${i < S.plan.items.length - 1 ? '' : 'disabled'}>${svg('down', 16)}</button><span class="grow"></span><button class="btn ghost sm" data-pdel="${i}" aria-label="Remove">${svg('x', 16)}</button></div>
     </div>`).join('')}</div>
     <button class="btn ghost block" id="planAdd">${svg('plus', 16)} Add item</button>
-    <p class="muted" style="text-align:center" id="planTotal">${total} minutes total</p>
     <button class="btn block" id="planSave">Post plan</button>`;
 };
 
@@ -1365,7 +1385,7 @@ document.addEventListener('click', async ev => {
   if (D.att){ const e = $('#attSave').dataset.ev, r = S.att[e][D.att], av = (S.A.notes[e] || {})[D.att];
     r.status = D.s; r.excused = D.s === 'Present' ? false : (av?.excused === 'Excused'); return render(); }
   if (D.attex){ const e = $('#attSave').dataset.ev; S.att[e][D.attex].excused = D.v === '1'; return render(); }
-  if (D.quick){ S.plan.items = S.plan.items.filter(a => a.item || a.minutes); S.plan.items.push({ item:D.quick, minutes: D.quick === 'Break' ? 10 : D.quick === 'Warm-ups' ? 15 : '', who:'', notes:'' }); return render(); }
+  if (D.quick){ S.plan.items = S.plan.items.filter(a => a.item || a.minutes); S.plan.items.push({ item:D.quick, minutes:'', who:'', notes:'' }); return render(); }
   if (D.pmove){ const i = +D.pmove, j = i + +D.dir, it = S.plan.items; [it[i], it[j]] = [it[j], it[i]]; return render(); }
   if (D.pdel){ S.plan.items.splice(+D.pdel, 1); return render(); }
   switch (t.id){
@@ -1489,9 +1509,18 @@ addEventListener('hashchange', () => {
   S.sent = false; S.reason = null; S.confirmDel = ''; render();
 });
 NAV.push(location.hash || '#/');
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && API_URL && S.raw) load(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && API_URL && S.raw && Date.now() - (S.lastLoad || 0) > 60000) load(); });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // When a new version of the app arrives, switch to it right away (once), unless someone is mid-typing.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || S.swReloaded) return; S.swReloaded = true;
+    const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    location.reload();
+  });
+}
 load();
 }
 </script>

@@ -1,5 +1,6 @@
-// Offline support: keeps the app shell cached. Bump VERSION whenever you upload a new index.html.
-const VERSION = 'v12';
+// Offline support and instant start. Bump VERSION whenever you upload a new index.html.
+// The app opens straight from the phone's saved copy, then quietly fetches the newest version for next time.
+const VERSION = 'v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/emblem.png', './icons/wordmark.png'];
 
 self.addEventListener('install', e => {
@@ -11,13 +12,11 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // never touch the Google Sheet API
-  // Network first so updates show up right away; cached copy when offline.
-  e.respondWith(
-    fetch(e.request).then(res => {
-      const copy = res.clone();
-      caches.open(VERSION).then(c => c.put(e.request, copy));
-      return res;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
-  );
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // never touch the Google Sheet
+  e.respondWith(caches.open(VERSION).then(async cache => {
+    const cached = await cache.match(e.request, { ignoreSearch: true });
+    const fresh = fetch(e.request).then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; }).catch(() => null);
+    if (cached) { e.waitUntil(fresh); return cached; }       // instant: saved copy now, update in background
+    return (await fresh) || (await cache.match('./index.html')) || Response.error();
+  }));
 });
