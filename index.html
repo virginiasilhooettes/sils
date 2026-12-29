@@ -304,7 +304,7 @@ function processData(raw){
     signups:(raw.solosignups || []).map(r => ({ name:r.name, song:r.song })),
     admins:(raw.admins || []).map(a => a.name).filter(Boolean),
     group: st['group name'] || 'Our group', short: st['short name'] || st['group name'] || 'Our group',
-    md: st['music director'] || '', bm: st['business manager'] || '' };
+    md: st['music director'] || '', bm: st['business manager'] || '', pushAppId: String(raw.pushappid || '').trim() };
 }
 function processAdmin(araw){
   const notes = {}, att = {};
@@ -314,7 +314,7 @@ function processAdmin(araw){
   const feedback = (araw.feedback || []).map(f => ({ date:parseDate(f.date), topic:f.topic || '', to:f.for || '', msg:f.message || '' })).reverse();
   const checkins = (araw.checkins || []).map(c => ({ date:parseDate(c.date), name:c.member || '', mood:+c.mood || 0, note:c.note || '' })).filter(c => c.mood).reverse().sort((a, b) => (b.date || 0) - (a.date || 0));
   const practice = (araw.practice || []).map(r => ({ at:parseStamp(r.submitted), member:r.member, kind:r.type || '', song:r.song || '', note:r.note || '', url:safeUrl(r.file) || r.file || '' })).sort((a, b) => (b.at || 0) - (a.at || 0));
-  return { notes, att, payments, feedback, checkins, practice, code: araw.code || '' };
+  return { notes, att, payments, feedback, checkins, practice, code: araw.code || '', pushConfigured: !!araw.pushConfigured };
 }
 
 // ---------- loading
@@ -334,6 +334,7 @@ function demoBase(){
   araw.feedback = [[4,'Rehearsals','The whole Trium','Could we start warm-ups right at 7? We lose 10 minutes most weeks.'],[1,'Music & arrangements','Music director (Marlee)','Loving the new Gravity arrangement. Maybe more sectionals for the split parts?']].map(([n, topic, to, message]) => ({ date:d(n), topic, for:to, message }));
   araw.practice = [[1,'Ella','Voice memo','Harvest Moon','Voice 1 run-through'],[2,'Tina','Selfie','','Practicing in the music library']].map(([n, member, type, song, note]) => ({ submitted:d(n) + ' 21:10', member, type, song, note, file:'' }));
   araw.code = LS.get('demoCode', DEMO_CODE);
+  araw.pushConfigured = LS.get('demoPush', false);
   return { raw, araw };
 }
 async function load(force){
@@ -449,11 +450,12 @@ function applyLocal(raw, araw, action, p){
   } else if (action === 'setCode'){ if (araw) araw.code = p.newCode;
   } else if (action === 'addAdmin'){ raw.admins = (raw.admins || []).filter(a => a.name !== p.name).concat({ name:p.name });
   } else if (action === 'removeAdmin'){ raw.admins = (raw.admins || []).filter(a => a.name !== p.name);
+  } else if (action === 'savePushKeys'){ if (p.appId) raw.pushappid = p.appId; if (araw) araw.pushConfigured = true;
   } else if (action === 'payment' && araw){
     (araw.payments ||= []).push({ member:p.member, amount:String(p.amount), date:stampNow(), note:p.note || '', recordedby:p.auth?.name || '' });
   }
 }
-const TRIUM = ['login','adminData','saveEvent','deleteEvent','saveAgenda','excuse','attendance','payment','saveSolo','deleteSolo','saveTask','deleteTask','saveMember','deleteMember','saveSong','deleteSong','saveLook','deleteLook','saveSettings','setCode','setPin','addAdmin','removeAdmin'];
+const TRIUM = ['login','adminData','saveEvent','deleteEvent','saveAgenda','excuse','attendance','payment','saveSolo','deleteSolo','saveTask','deleteTask','saveMember','deleteMember','saveSong','deleteSong','saveLook','deleteLook','saveSettings','setCode','setPin','addAdmin','removeAdmin','savePushKeys','testPush'];
 async function post(action, p){
   const trium = TRIUM.includes(action);
   if (trium) p = { ...p, auth: p.auth || S.admin }; else p = { ...p, code:S.code };
@@ -465,6 +467,7 @@ async function post(action, p){
     if (action === 'proof'){ p._url = p.data ? URL.createObjectURL(p._blob) : ''; }
     if (!['feedback','checkin','proof'].includes(action)){ const w = LS.get('demoWrites', []); w.push({ action, p:{ ...p, auth:{ name:p.auth?.name } } }); LS.set('demoWrites', w); }
     applyLocal(S.raw, S.araw, action, p); S.d = processData(S.raw); if (S.A) S.A = processAdmin(S.araw);
+    if (action === 'testPush') return { sent:false, detail:'Demo mode: nothing is sent.' };
     return p._newId ? { id:p._newId } : true;
   }
   try {
@@ -481,7 +484,7 @@ async function post(action, p){
       setTimeout(() => load(), 400);   // quiet background refresh picks up anything the Sheet changed
     }
     else { applyLocal(S.raw, S.araw, action, p); S.d = processData(S.raw); if (S.A) S.A = processAdmin(S.araw); LS.set('cache', { raw:S.raw, at:S.updated }); }
-    return j.id ? { id:j.id } : true;
+    return j.id ? { id:j.id } : (action === 'testPush' ? j : true);
   } catch (e){ toast("Didn't save: " + (e.message || 'no connection')); return false; }
 }
 
@@ -508,6 +511,7 @@ const ICON = {
   folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a7 7 0 0 1 4 6.5"/>',
   key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M18 5l2 2"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
   clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/>',
   scale:'<path d="M12 3v18M5 21h14M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
@@ -518,7 +522,7 @@ const svg = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 const chev = `<span class="chev">${svg('right', 18)}</span>`;
 const NAV = [];
 const ROUTE_NAMES = { home:'Home', schedule:'Schedule', event:'Event', avail:'Availability', rehearsal:'Rehearsal plan', more:'More', roster:'Roster', member:'Member', 'member-edit':'My info', attire:'Attire guide', solos:'Solo auditions', feedback:'Feedback', planner:'Gig planner', proof:'Practice proof', exec:'Exec tasks', trium:'Trium',
-  'trium-setup':'Group setup', 'trium-members':'Members', 'trium-songs':'Songs', 'trium-looks':'Attire looks', 'trium-events':'Events', 'trium-fines':'Fines', 'trium-excuses':'Excuse review', 'trium-attend':'Attendance', 'trium-checkins':'Check-ins', 'trium-feedback':'Feedback', 'trium-proof':'Practice proof', 'trium-access':'Group code & PINs', 'trium-settings':'Settings' };
+  'trium-setup':'Group setup', 'trium-members':'Members', 'trium-songs':'Songs', 'trium-looks':'Attire looks', 'trium-events':'Events', 'trium-fines':'Fines', 'trium-excuses':'Excuse review', 'trium-attend':'Attendance', 'trium-checkins':'Check-ins', 'trium-feedback':'Feedback', 'trium-proof':'Practice proof', 'trium-access':'Group code & PINs', 'trium-settings':'Settings', 'trium-push':'Notifications' };
 const routeLabel = h => { const n = h.replace(/^#\/?/, '').split('/')[0] || 'home'; return ROUTE_NAMES[n] || 'Back'; };
 // Back goes to the screen you actually came from; the href passed in is only used when there's no history (e.g. opened from a link).
 const back = (href, label) => { const prev = NAV.length > 1 ? NAV[NAV.length - 2] : null; return `<a class="back" href="${esc(prev || href)}">${svg('left', 18)} ${esc(prev ? routeLabel(prev) : label)}</a>`; };
@@ -619,12 +623,13 @@ V.home = () => {
       ${next.location ? `<div class="m">${esc(next.location)}</div>` : ''}${next.attire ? `<div class="m">Attire: ${esc(next.attire)}</div>` : ''}
       <div class="m small" style="margin-top:8px">${c.Yes} coming · ${c.Maybe} maybe · ${c.No} can't · ${c.none} no reply</div></a>`;
   } else h += `<div class="card empty">Nothing on the calendar yet.</div>`;
-  if (!standalone && !LS.get('hideInstall', false)) h += `<div class="notice"><b>Put this on your home screen.</b> ${ios ? 'In Safari, tap Share, then <b>Add to Home Screen</b>.' : 'In Chrome, open the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.'} <button class="linkbtn" id="hideInstall">Hide</button></div>`;
+  if (!standalone && !LS.get('hideInstall', false)) h += `<div class="notice"><b>Put this on your home screen.</b> ${ios ? 'In Safari, tap Share, then <b>Add to Home Screen</b>.' + (d.pushAppId ? ' On iPhone, that\'s also how you get notifications.' : '') : 'In Chrome, open the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.'} <button class="linkbtn" id="hideInstall">Hide</button></div>`;
   if (S.source === 'demo') h += `<div class="notice">Demo mode: sample data, saved only on this device. Trium PIN for the demo is ${DEMO_PIN}.</div>`;
   if (isAdmin()){
     const pend = pendingExcuses().length, low = S.A.checkins.filter(c => c.mood <= 2 && c.date && (today() - c.date) / 864e5 <= 7).length;
     h += `<a class="card row" href="#/trium" style="text-decoration:none"><span class="ic">${svg('key', 18)}</span><div class="grow"><div class="title">Trium tools</div><div class="muted">${[pend && pend + ' to review', low && low + ' low check-in' + (low > 1 ? 's' : '') + ' this week'].filter(Boolean).join(' · ') || 'Signed in as ' + esc(S.admin.name)}</div></div>${chev}</a>`;
   }
+  h += pushCard();
   h += checkinCard();
 
   const planDates = [...new Set(d.agenda.map(a => a.date.getTime()))].filter(t => t >= today().getTime()).sort((a, b) => a - b);
@@ -895,6 +900,7 @@ V.more = () => {
     ${link('#/exec', 'clip', 'Exec tasks', S.d.tasks.filter(t => !t.done).length + ' open')}
     ${files ? link(files, 'folder', 'Music files folder', 'Opens in a new tab', true) : ''}
     ${link('#/me', 'user', S.me ? 'You: ' + S.me : 'Choose your name', 'Only saved on this device')}
+    ${S.d.pushAppId ? `<div class="item static"><span class="ic">${svg('bell', 18)}</span><div class="grow"><div class="title">Notifications</div><div class="muted">${pushStatus()}</div></div>${PUSH.ready && PUSH.supported && S.me ? `<button class="btn ghost sm" id="${PUSH.on ? 'pushOff' : 'pushOn'}">${PUSH.on ? 'Turn off' : 'Turn on'}</button>` : ''}</div>` : ''}
     ${link('#/trium', 'key', isAdmin() ? 'Trium tools' : 'Trium sign-in', isAdmin() ? 'Signed in as ' + S.admin.name : 'For the president, music director and business manager')}
   </div>
   <img class="foot" src="icons/emblem.png" alt=""><p class="muted" style="text-align:center;margin-top:0">${S.source === 'demo' ? 'Running on sample data (demo mode).' : S.updated ? 'Last synced ' + new Date(S.updated).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''}</p>`;
@@ -1162,6 +1168,7 @@ V['trium-setup'] = () => {
     ${link('#/trium-looks', 'shirt', 'Attire looks', S.d.attire.length + ' looks')}
     ${link('#/trium-settings', 'list', 'Settings & fines', 'Group name, fine amounts, semester start')}
     ${link('#/trium-access', 'key', 'Group code & Trium PINs', 'Who can open the app and who is Trium')}
+    ${link('#/trium-push', 'bell', 'Notifications', S.A.pushConfigured ? 'Connected' : 'Not set up yet')}
   </div>`;
 };
 const fld = (id, label, val, opts = {}) => `<label class="f" for="${id}" ${opts.first ? 'style="margin-top:0"' : ''}>${label}${opts.hint ? ` <span class="muted">${opts.hint}</span>` : ''}</label>` +
@@ -1312,6 +1319,72 @@ async function sendProof(busy){
   else busy(false);
 }
 
+// ---------- push notifications (OneSignal)
+const PUSH = { started:false, ready:false, supported:false, on:false, os:null };
+function initPush(){
+  if (PUSH.started || !S.d.pushAppId || location.protocol !== 'https:') return;
+  PUSH.started = true;
+  const base = new URL('.', location.href).pathname;          // e.g. /sils/
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; document.head.appendChild(sc);
+  OneSignalDeferred.push(async OneSignal => {
+    try {
+      await OneSignal.init({ appId: S.d.pushAppId, serviceWorkerPath: base.slice(1) + 'push/onesignal/OneSignalSDKWorker.js', serviceWorkerParam: { scope: base + 'push/onesignal/' } });
+      PUSH.os = OneSignal; PUSH.supported = OneSignal.Notifications.isPushSupported(); PUSH.ready = true;
+      await pushIdentify();
+      PUSH.on = !!OneSignal.User.PushSubscription.optedIn;
+      OneSignal.User.PushSubscription.addEventListener('change', e => { PUSH.on = !!(e.current && e.current.optedIn); safeRender(); });
+      safeRender();
+    } catch (e) { PUSH.error = String(e && e.message || e); }
+  });
+}
+// Notifications are addressed by member name, so the phone has to say whose it is.
+async function pushIdentify(){
+  if (!PUSH.ready) return;
+  try { if (S.me) await PUSH.os.login(S.me); else await PUSH.os.logout(); } catch {}
+}
+async function enablePush(){
+  if (!S.me){ toast('Choose your name first'); location.hash = '#/me'; return; }
+  if (!PUSH.ready){ toast('One moment, still loading…'); return; }
+  try {
+    await PUSH.os.Notifications.requestPermission();
+    await pushIdentify();
+    if (PUSH.os.Notifications.permission && !PUSH.os.User.PushSubscription.optedIn) await PUSH.os.User.PushSubscription.optIn();
+    PUSH.on = !!PUSH.os.User.PushSubscription.optedIn;
+    toast(PUSH.on ? 'Notifications are on' : 'Notifications are blocked. Allow them for this app in your phone\'s settings.');
+  } catch { toast("Couldn't turn on notifications"); }
+  render();
+}
+async function disablePush(){ try { await PUSH.os.User.PushSubscription.optOut(); PUSH.on = false; toast('Notifications are off'); } catch {} render(); }
+function pushStatus(){
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!S.me) return 'Choose your name first';
+  if (ios && !standalone) return 'Add the app to your home screen to get them on iPhone';
+  if (!PUSH.ready) return PUSH.error ? 'Not available on this device' : 'Loading…';
+  if (!PUSH.supported) return 'This browser can\'t get notifications';
+  return PUSH.on ? 'On: new events, availability reminders, exec tasks, solo auditions' : 'Off';
+}
+function pushCard(){
+  if (!S.d.pushAppId || !S.me || !PUSH.ready || !PUSH.supported || PUSH.on) return '';
+  if (Date.now() - LS.get('pushLater', 0) < 7 * 864e5) return '';      // "Not now" hides it for a week
+  return `<div class="card row" style="align-items:flex-start"><span class="ic" style="margin-top:2px">${svg('bell', 20)}</span><div class="grow">
+    <div class="title">Turn on notifications</div><div class="muted" style="margin:2px 0 10px">Get a ping for new events, availability reminders, exec tasks and solo auditions.</div>
+    <div class="row" style="gap:8px"><button class="btn sm" id="pushOn">Turn on</button><button class="linkbtn" id="pushLater">Not now</button></div></div></div>`;
+}
+V['trium-push'] = () => {
+  const g = triumGate(); if (g) return g;
+  const on = S.A.pushConfigured;
+  return back('#/trium-setup', 'Group setup') + `<h2>Notifications</h2>
+    <p class="sub">${on ? 'Connected to OneSignal. Members get a ping for new events, a daily 5 PM reminder for events in the next 3 days they haven\'t answered, new exec tasks (just the people they\'re for) and new solo auditions.' : 'Connect the group\'s OneSignal app so phones can get notifications.'}</p>
+    ${on ? `<div class="card"><div class="title">Try it</div><p class="muted" style="margin:4px 0 12px">Turn on notifications on this phone first (More → Notifications), then send yourself a test.</p><button class="btn" id="pushTest">Send me a test</button></div>` : ''}
+    <form class="card" id="pushForm"><div class="title">${on ? 'Change keys' : 'Connect OneSignal'}</div>
+      <p class="muted small" style="margin:4px 0 0">In OneSignal: Settings → Keys & IDs.</p>
+      <label class="f" for="pfApp">OneSignal App ID</label><input type="text" id="pfApp" autocomplete="off" autocapitalize="off" value="${esc(S.d.pushAppId)}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <label class="f" for="pfKey">App API key ${on ? '<span class="muted">(leave blank to keep the current one)</span>' : ''}</label><input type="password" id="pfKey" autocomplete="off" placeholder="os_v2_app_…">
+      <button class="btn block" type="submit" style="margin-top:14px">Save</button>
+      <p class="muted small" style="margin:10px 0 0">The API key stays in the Google Sheet and is never sent to anyone's phone.</p></form>`;
+};
+
 // ---------- render + routing
 function route(){ const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'home', arg: rest.length ? decodeURIComponent(rest.join('/')) : '' }; }
 function paintSync(){
@@ -1321,6 +1394,7 @@ function paintSync(){
 }
 function render(){
   if (!S.d) return;
+  if (S.d.pushAppId) initPush();
   if (!S.code){  $('#sync').textContent = ''; view().innerHTML = V.code(); view().dataset.route = 'code'; $('#tabs').innerHTML = ''; return; }
   if (!S.d.members) return;
   const { name, arg } = route();
@@ -1365,7 +1439,7 @@ document.addEventListener('click', async ev => {
   if ('cancelreason' in D){ S.reason = null; return render(); }
   if (D.filter){ S.filter = D.filter; return render(); }
   if (D.ics){ const e = S.d.events.find(x => x.id === D.ics); if (e) icsFor(e); return; }
-  if ('me' in D){ S.me = D.me; LS.set('me', S.me); toast(S.me ? 'Hi, ' + S.me + '!' : 'Name cleared'); location.hash = S.me ? '#/' : '#/more'; return render(); }
+  if ('me' in D){ S.me = D.me; LS.set('me', S.me); pushIdentify(); toast(S.me ? 'Hi, ' + S.me + '!' : 'Name cleared'); location.hash = S.me ? '#/' : '#/more'; return render(); }
   if (D.tog){ const P = S.planner, e = P.eventId, m = D.tog; P.over[e] ||= {};
     const cur = t.getAttribute('aria-pressed') === 'true', a = (S.d.avail[e] || {})[m]?.status, base = a === 'Yes' || (P.maybe && a === 'Maybe');
     if (!cur === base) delete P.over[e][m]; else P.over[e][m] = !cur; return render(); }
@@ -1392,6 +1466,12 @@ document.addEventListener('click', async ev => {
   if (D.pdel){ S.plan.items.splice(+D.pdel, 1); return render(); }
   switch (t.id){
     case 'refresh': return load(true);
+    case 'pushOn': return enablePush();
+    case 'pushOff': return disablePush();
+    case 'pushLater': LS.set('pushLater', Date.now()); return render();
+    case 'pushTest': { t.disabled = true; t.textContent = 'Sending…'; const r = await post('testPush', {});
+      if (r) toast(r.sent ? 'Sent. Check your lock screen.' : 'Not sent: ' + String(r.detail || 'unknown reason').slice(0, 120));
+      return render(); }
     case 'ciSend': { t.disabled = true; const named = !!$('#ciName')?.checked, mood = S.mood;
       if (await post('checkin', { mood, note:$('#ciNote')?.value.trim() || '', name: named ? S.me : '' })){
         LS.set('checkedIn', ymd(today())); S.mood = 0;
@@ -1478,6 +1558,10 @@ document.addEventListener('submit', async ev => {
     if (solo.youtube && !safeUrl(solo.youtube)){ toast('YouTube link should start with https://'); return; }
     busy(true); if (await post('saveSolo', { solo })){ toast(id ? 'Audition updated' : 'Audition posted'); location.hash = '#/solos'; } else busy(false); }
   if (f.id === 'proofForm') return sendProof(busy);
+  if (f.id === 'pushForm'){ const appId = $('#pfApp').value.trim(), apiKey = $('#pfKey').value.trim();
+    if (!/^[0-9a-f-]{36}$/i.test(appId)){ toast('The App ID looks like 8-4-4-4-12 letters and numbers'); return; }
+    if (!apiKey && !S.A.pushConfigured){ toast('Paste the API key too'); return; }
+    busy(true); if (await post('savePushKeys', { appId, apiKey })){ if (!API_URL) LS.set('demoPush', true); toast('Notifications connected'); render(); } else busy(false); }
   if (f.id === 'memForm'){ const orig = f.dataset.orig, v = id => $('#' + id).value.trim();
     const member = { name:v('mfName'), year:v('mfYear'), role:v('mfRole'), lowestnote:v('mfLow'), phone:v('mfPhone'), email:v('mfEmail'), uvaaddress:v('mfAddr'), allergies:v('mfAll'), birthday:v('mfBday') };
     if (!member.name) return; if (!orig && memberOf(member.name)){ toast(member.name + ' is already on the roster'); return; }
