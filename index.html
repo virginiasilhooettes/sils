@@ -56,6 +56,8 @@ h3{font:400 19px/1.25 var(--serif);font-style:italic;color:var(--muted);margin:3
 .hero .k{font-size:13px;color:#9a9a9a;font-style:italic}
 .hero .t{font:400 26px/1.15 var(--serif);margin:6px 0 8px}
 .hero .m{color:#d6d6d6;font-size:15px}
+.hero .hn{color:#eee;font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2);white-space:pre-line}
+.enote{font-size:13px;color:var(--muted);margin-top:4px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .row{display:flex;gap:12px;align-items:center}
 .wrap{display:flex;flex-wrap:wrap;gap:8px}
 .grow{flex:1}
@@ -521,7 +523,7 @@ const ICON = {
 const svg = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 const chev = `<span class="chev">${svg('right', 18)}</span>`;
 const NAV = [];
-const ROUTE_NAMES = { home:'Home', schedule:'Schedule', event:'Event', avail:'Availability', rehearsal:'Rehearsal plan', more:'More', roster:'Roster', member:'Member', 'member-edit':'My info', attire:'Attire guide', solos:'Solo auditions', feedback:'Feedback', planner:'Gig planner', proof:'Practice proof', exec:'Exec tasks', trium:'Trium',
+const ROUTE_NAMES = { home:'Home', schedule:'Schedule', event:'Event', avail:'Availability', rehearsal:'Rehearsal plan', more:'More', roster:'Roster', member:'Member', 'member-edit':'My info', attire:'Attire guide', songs:'Songs', solos:'Solo auditions', feedback:'Feedback', planner:'Gig planner', proof:'Practice proof', exec:'Exec tasks', trium:'Trium',
   'trium-setup':'Group setup', 'trium-members':'Members', 'trium-songs':'Songs', 'trium-looks':'Attire looks', 'trium-events':'Events', 'trium-fines':'Fines', 'trium-excuses':'Excuse review', 'trium-attend':'Attendance', 'trium-checkins':'Check-ins', 'trium-feedback':'Feedback', 'trium-proof':'Practice proof', 'trium-access':'Group code & PINs', 'trium-settings':'Settings', 'trium-push':'Notifications' };
 const routeLabel = h => { const n = h.replace(/^#\/?/, '').split('/')[0] || 'home'; return ROUTE_NAMES[n] || 'Back'; };
 // Back goes to the screen you actually came from; the href passed in is only used when there's no history (e.g. opened from a link).
@@ -534,10 +536,10 @@ function statusTag(st, ex){
   if (st === 'Yes') return `<span class="tag yes">Yes</span>`;
   return `<span class="tag ${lc(st)}">${esc(st)}${ex ? ' · ' + esc(ex) : ''}</span>`;
 }
-function eventRow(e){
+function eventRow(e, withNotes){
   const r = S.me ? myRow(e.id) : null;
   return `<a class="item ev ${typeClass(e.type)}" href="${evHref(e)}">${dateBlock(e)}
-    <div class="grow"><div class="tkind">${esc(e.type)}</div><div class="title">${esc(e.title)} ${isNew(e) ? '<span class="tag new">New</span>' : ''}</div><div class="muted">${esc(dateText(e))} · ${esc(timeText(e))}${e.location ? ' · ' + esc(e.location) : ''}</div>
+    <div class="grow"><div class="tkind">${esc(e.type)}</div><div class="title">${esc(e.title)} ${isNew(e) ? '<span class="tag new">New</span>' : ''}</div><div class="muted">${esc(dateText(e))} · ${esc(timeText(e))}${e.location ? ' · ' + esc(e.location) : ''}</div>${withNotes && e.notes ? `<div class="enote">${esc(e.notes)}</div>` : ''}
     ${r ? `<div style="margin-top:5px">${statusTag(r.status, isAdmin() ? (S.A.notes[e.id] || {})[S.me]?.excused : '')}</div>` : ''}</div>${chev}</a>`;
 }
 function counts(id){
@@ -620,7 +622,7 @@ V.home = () => {
     const c = counts(next.id);
     h += `<a class="card hero" href="${evHref(next)}"><img class="emb" src="icons/emblem.png" alt=""><div class="k">Next up · ${esc(relDay(next.date) || dateText(next))} · ${esc(next.type)}</div>
       <div class="t">${esc(next.title)}</div><div class="m">${esc(dateText(next, true))} · ${esc(timeText(next))}</div>
-      ${next.location ? `<div class="m">${esc(next.location)}</div>` : ''}${next.attire ? `<div class="m">Attire: ${esc(next.attire)}</div>` : ''}
+      ${next.location ? `<div class="m">${esc(next.location)}</div>` : ''}${next.attire ? `<div class="m">Attire: ${esc(next.attire)}</div>` : ''}${next.notes ? `<div class="hn">${esc(next.notes)}</div>` : ''}
       <div class="m small" style="margin-top:8px">${c.Yes} coming · ${c.Maybe} maybe · ${c.No} can't · ${c.none} no reply</div></a>`;
   } else h += `<div class="card empty">Nothing on the calendar yet.</div>`;
   if (!standalone && !LS.get('hideInstall', false)) h += `<div class="notice"><b>Put this on your home screen.</b> ${ios ? 'In Safari, tap Share, then <b>Add to Home Screen</b>.' + (d.pushAppId ? ' On iPhone, that\'s also how you get notifications.' : '') : 'In Chrome, open the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.'} <button class="linkbtn" id="hideInstall">Hide</button></div>`;
@@ -636,7 +638,7 @@ V.home = () => {
   if (planDates.length){
     const pd = new Date(planDates[0]), items = planFor(pd), isToday = sameDay(pd, today()), p = planList(pd, items, 6);
     h += `<h3>${isToday ? "Today's plan" : 'Plan for ' + DAYS[pd.getDay()] + ', ' + md(pd)}</h3>
-      <a class="list" href="#/rehearsal/${pd.getTime()}" style="display:block;text-decoration:none;color:inherit">${p.html}${items.length > 6 ? `<div class="item"><div class="grow muted">+${items.length - 6} more</div>${chev}</div>` : ''}</a>`;
+      ${p.ev && p.ev.notes && p.ev !== next ? `<div class="notice">${esc(p.ev.notes)}</div>` : ''}<a class="list" href="#/rehearsal/${pd.getTime()}" style="display:block;text-decoration:none;color:inherit">${p.html}${items.length > 6 ? `<div class="item"><div class="grow muted">+${items.length - 6} more</div>${chev}</div>` : ''}</a>`;
   }
   if (!S.me) h += needMeCard();
   else {
@@ -653,7 +655,7 @@ V.home = () => {
     if (mt.length) h += `<h3>Your exec tasks</h3><div class="list">${mt.slice(0, 3).map(taskRow).join('')}</div>${mt.length > 3 ? `<a class="btn ghost block" href="#/exec">All ${mt.length} tasks</a>` : ''}`;
   }
   const rest = up.slice(1, 5);
-  if (rest.length) h += `<h3>Coming up</h3><div class="list">${rest.map(eventRow).join('')}</div><a class="btn ghost block" href="#/schedule">Full schedule</a>`;
+  if (rest.length) h += `<h3>Coming up</h3><div class="list">${rest.map(e => eventRow(e, true)).join('')}</div><a class="btn ghost block" href="#/schedule">Full schedule</a>`;
   const open = d.solos.filter(s => lc(s.status) === 'open');
   if (open.length) h += `<h3>Solo auditions open</h3><div class="list">${open.map(s => `<a class="item" href="#/solos"><div class="grow"><div class="title">${esc(s.song)}</div><div class="muted">${s.date ? 'Audition ' + DOW[s.date.getDay()] + ', ' + md(s.date) : 'Audition date TBD'}</div></div>${chev}</a>`).join('')}</div>`;
   h += `<h3>Quick links</h3><div class="grid2">
@@ -888,11 +890,31 @@ V.rehearsal = key => {
   return h + `<div class="list">${p.html}</div>`;
 };
 
+// ---------- songs & voice parts (everyone can look; only the Trium edit, from Group setup)
+function myParts(){
+  if (!S.me) return [];
+  const me = lc(S.me);
+  return S.d.songs.map(s => ({ s, labels: s.roles.filter(r => r.cands.some(c => lc(c) === me)).map(r => r.label) })).filter(x => x.labels.length);
+}
+V.songs = openId => {
+  const me = S.me ? lc(S.me) : '', mine = myParts();
+  let h = back('#/more', 'More') + `<div class="row"><h2 class="grow">Songs</h2>${isAdmin() ? `<a class="btn sm" href="#/trium-songs">Edit</a>` : ''}</div><p class="sub">Voice parts for each song.</p>`;
+  if (!S.d.songs.length) return h + `<div class="card empty">No songs yet.</div>`;
+  if (mine.length) h += `<h3>Your parts</h3><div class="list">${mine.map(x => `<a class="item" href="#/songs/${encodeURIComponent(x.s.id)}"><div class="grow"><div class="title">${esc(x.s.name)}</div><div class="muted">${x.labels.map(esc).join(' · ')}</div></div>${chev}</a>`).join('')}</div><h3>All songs</h3>`;
+  if (openId) setTimeout(() => { const el = document.getElementById('song-' + openId); if (el) el.scrollIntoView({ block:'center' }); }, 0);
+  const acts = [...new Set(S.d.songs.map(x => x.act || ''))];
+  return h + acts.map(a => `${acts.length > 1 && a ? `<h3>${esc(a)}</h3>` : ''}<div class="list">${S.d.songs.filter(x => (x.act || '') === a).map(x => {
+    const open = openId === x.id;
+    return `<details class="item songd" id="song-${esc(x.id)}" ${open ? 'open' : ''} style="display:block"><summary style="list-style:none;cursor:pointer" class="row"><div class="grow"><div class="title">${esc(x.name)}</div><div class="muted">${esc(x.artist)}</div></div>${chev}</summary>
+      <div class="roles">${x.roles.map(r => `<span class="muted">${esc(r.label)}</span><span>${r.cands.map(c => lc(c) === me ? `<span class="tag">${esc(c)} (you)</span>` : esc(c)).join(', ')}</span>`).join('')}</div>
+      ${x.notes ? `<p class="muted" style="margin:8px 0 0">${esc(x.notes)}</p>` : ''}</details>`; }).join('')}</div>`).join('');
+};
 V.more = () => {
   const files = safeUrl(S.d.st['files folder link']);
   const link = (href, ic, t, sub, ext) => `<a class="item" href="${esc(href)}" ${ext ? 'target="_blank" rel="noopener"' : ''}><span class="ic">${svg(ic, 18)}</span><div class="grow"><div class="title">${esc(t)}</div>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}</div>${chev}</a>`;
   return `<h2>More</h2><p class="sub">${esc(S.d.group)}</p><div class="list">
     ${link('#/attire', 'shirt', 'Attire guide', 'What to wear for each look')}
+    ${link('#/songs', 'note', 'Songs & voice parts', S.me && myParts().length ? 'You\'re on ' + myParts().length + ' song' + (myParts().length > 1 ? 's' : '') : 'Who sings what')}
     ${link('#/solos', 'mic', 'Solo auditions', 'Upcoming auditions')}
     ${link('#/feedback', 'chat', 'Anonymous feedback', 'No names attached')}
     ${link('#/roster', 'people', 'Roster', 'Numbers, emails, addresses, birthdays')}
